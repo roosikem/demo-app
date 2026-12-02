@@ -22,7 +22,7 @@ export function exportFrame(
 
 /**
  * The frame without the photo, as a PNG with a transparent middle: usable as a premade image stencil
- * (stencil zip). Stickers are left out, like on every premade stencil.
+ * (a new stencil). Stickers are left out, like on every premade stencil.
  */
 export function exportStencil(
   config: FrameConfig,

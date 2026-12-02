@@ -358,7 +358,13 @@ export class FaceFrameEditorComponent {
       !this.opts().stencils.some((s) => s.id === this.stencilId()),
   );
 
-  private readonly previewSize = computed(() => this.opts().previewSize);
+  /** width the preview card leaves for the preview; 0 until measured */
+  private readonly previewRoom = signal(0);
+  /** options.previewSize, but never wider than the card (a larger stage would push into the panel) */
+  protected readonly previewSize = computed(() => {
+    const room = this.previewRoom();
+    return room > 0 ? Math.min(this.opts().previewSize, room) : this.opts().previewSize;
+  });
   /** the photo while it is dragged; saved once on release */
   private readonly draftPhoto = signal<Pick<PhotoTransform, 'offsetX' | 'offsetY'> | null>(null);
   private readonly scene = signal<FrameScene | null>(null);
@@ -371,6 +377,7 @@ export class FaceFrameEditorComponent {
 
   // the editor's effects, in the order they run; each method creates one effect
   constructor() {
+    this.measurePreviewRoom();
     this.keepStageInHost();
     this.remeasureWhenFontsLoad();
     this.loadPhotoOnSourceChange();
@@ -380,6 +387,34 @@ export class FaceFrameEditorComponent {
       this.thumbnailRenderer.destroy();
       this.chatRenderer.destroy();
       this.loader.release();
+    });
+  }
+
+  /** follows the width of the preview card, e.g. when the window is resized in the one-column layout */
+  private measurePreviewRoom(): void {
+    effect((onCleanup) => {
+      const host = this.stageHost()?.nativeElement;
+      const stage = host?.parentElement;
+      const card = host?.closest<HTMLElement>('.ff-preview-card');
+      if (!stage || !card || typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const paddingX = (el: HTMLElement): number => {
+        const style = getComputedStyle(el);
+        return parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      };
+      // offsetWidth (with the 1 px border) keeps the 320 px default of the 384 px card, as designed;
+      // a hidden card (width 0) keeps the last value
+      const measure = (): void => {
+        const room = Math.floor(card.offsetWidth - paddingX(card) - paddingX(stage));
+        if (room > 0) {
+          this.previewRoom.set(room);
+        }
+      };
+      const observer = new ResizeObserver(measure);
+      observer.observe(card);
+      measure();
+      onCleanup(() => observer.disconnect());
     });
   }
 
@@ -579,7 +614,7 @@ export class FaceFrameEditorComponent {
     }
   }
 
-  /** The customized circle without the photo, as a 1024 px PNG for the stencil zip; not a `downloaded` event. */
+  /** The customized circle without the photo, as a 1024 px PNG for a new stencil; not a `downloaded` event. */
   protected async downloadStencil(): Promise<void> {
     try {
       // always the stencil size, whatever the download size is

@@ -235,7 +235,8 @@
 
 @media (max-width: 900px) {
   .ff-grid {
-    grid-template-columns: 1fr;
+    /* minmax(0, ...): the column follows the window, not the preview (which follows the column) */
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
   .ff-preview-card {

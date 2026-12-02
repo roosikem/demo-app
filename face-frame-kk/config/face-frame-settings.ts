@@ -11,7 +11,7 @@ import {
 import { fetchJson } from './json-fetch';
 import { resolveManifestUrl } from './stencil-manifest';
 
-// face-frame-settings.json, served next to stencils.json from the stencil zip, e.g.
+// face-frame-settings.json, served next to stencils.json from the database, e.g.
 // { "features": { "stickers": true }, "badgeMovement": { "restrictOnText": true }, "download": { "size": 2048 } }
 // Every setting is checked on its own: a missing or wrong one keeps the app's (or the built-in) value, the others
 // still apply. Stencils, labels, URLs and callbacks are never taken from the server.
@@ -110,7 +110,7 @@ export function checkSettings(data: unknown): CheckedSettings {
 }
 
 /**
- * Same-origin .json only, no redirects, at most 5 seconds; loaded once per URL and page, also when it fails (a zip
+ * Same-origin .json only, no redirects, at most 5 seconds; loaded once per URL and page, also when it fails (a server
  * without settings would otherwise be asked again, with a 404, for every editor).
  */
 export function loadSettings(url: string): Promise<unknown> {

@@ -35,7 +35,7 @@ export interface FaceFrameFeatures {
   readonly badgeMove: boolean;
   /** The texts of the customized circle can be moved along the ring, never onto each other; on by default. */
   readonly textMove: boolean;
-  /** "Download as stencil" on the customized circle tab: the frame without the photo, for the stencil zip; off by default. */
+  /** "Download as stencil" on the customized circle tab: the frame without the photo, for a new stencil; off by default. */
   readonly stencilCreationAllowed: boolean;
 }
 
