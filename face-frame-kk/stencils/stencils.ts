@@ -18,8 +18,8 @@ import {
 } from './colors';
 import { deepFreeze } from '../models/freeze';
 
-// Colors, palettes and fonts of the customized circle. The premade stencils come from the server (stencils.json
-// in the stencil zip, see README.md); an app can still pass its own with options.stencils.
+// Colors, palettes and fonts of the customized circle. The premade stencils come from the server (stencils.json,
+// see README.md); an app can still pass its own with options.stencils.
 
 export interface Palette {
   readonly id: string;

@@ -4,7 +4,7 @@ import { StickerImage } from '../stickers/sticker.model';
 import { SAFE_ID } from '../models/ids';
 import { fetchJson } from './json-fetch';
 
-// stencils.json, written by scripts/face-frame-stencils.mjs or served from the stencil zip:
+// stencils.json, written by scripts/face-frame-stencils.mjs or served from the database:
 // { "version": 1, "stencils": [{ "id": "img-star-ring", "file": "star-ring.png", "label": "Star ring",
 //   "category": "Artwork", "tags": [] }],
 //   "stickers": [{ "id": "heart", "file": "stickers/heart.png", "label": "Heart" }] }

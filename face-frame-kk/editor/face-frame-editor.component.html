@@ -19,7 +19,7 @@
           [attr.aria-label]="labels().previewHint"
           [attr.aria-describedby]="previewDescribedBy()"
           [class.ff-draggable]="hasImage()"
-          [style.--ff-preview-size.px]="o.previewSize"
+          [style.--ff-preview-size.px]="previewSize()"
           (wheel)="onWheel($event)"
           (keydown)="onKey($event)"
         ></div>
