@@ -558,7 +558,7 @@ export class FaceFrameEditorComponent implements OnDestroy {
     }
   }
 
-  /** The customized circle without the photo, as a 1024 px PNG for the stencil zip; not a `downloaded` event. */
+  /** The customized circle without the photo, as a 1024 px PNG for a new stencil; not a `downloaded` event. */
   protected async downloadStencil(): Promise<void> {
     try {
       // always the stencil size, whatever the download size is

@@ -2,12 +2,14 @@ import { Stencil } from '../models/frame.model';
 import { BG } from '../stencils/colors';
 import { StickerImage } from '../stickers/sticker.model';
 import { SAFE_ID } from '../models/ids';
-import { fetchJson } from './json-fetch';
+import { HttpClient } from '@angular/common/http';
+import { getJson } from './json-http';
 
-// stencils.json, written by scripts/face-frame-stencils.mjs or served from the stencil zip:
+// stencils.json, written by scripts/face-frame-stencils.mjs:
 // { "version": 1, "stencils": [{ "id": "img-star-ring", "file": "star-ring.png", "label": "Star ring",
 //   "category": "Artwork", "tags": [] }],
 //   "stickers": [{ "id": "heart", "file": "stickers/heart.png", "label": "Heart" }] }
+// or served from the database, with the row number as id: { "id": "12", "file": "12.png", ... }
 // Premade image stencils: PNG only, the text is part of the image, so no texts are added here. Stickers are
 // optional and always in the folder stickers/.
 
@@ -111,28 +113,28 @@ function isEntry(
 }
 
 /**
- * Same-origin .json only, no redirects. Loaded once per URL and page (a new deployment is seen after
+ * Same-origin .json only, with the app's HttpClient. Loaded once per URL and page (a new deployment is seen after
  * a reload). Rejects when the file cannot be loaded; the next call tries again.
  */
-export function loadStencilManifest(url: string): Promise<StencilManifest> {
+export function loadStencilManifest(http: HttpClient, url: string): Promise<StencilManifest> {
   let pending = cache.get(url);
   if (!pending) {
-    pending = fetchManifest(url);
+    pending = fetchManifest(http, url);
     cache.set(url, pending);
     pending.catch(() => cache.delete(url));
   }
   return pending;
 }
 
-async function fetchManifest(url: string): Promise<StencilManifest> {
+async function fetchManifest(http: HttpClient, url: string): Promise<StencilManifest> {
   const parsed = resolveManifestUrl(url);
   if (parsed.origin !== location.origin || !MANIFEST_PATH.test(parsed.pathname)) {
     throw new Error('stencil manifest must be a same-origin .json file');
   }
-  return parseStencilManifest(
-    await fetchJson(parsed.href, LOAD_TIMEOUT_MS, 'stencil manifest'),
-    parsed.href,
-  );
+  // the URL as the app gave it: an interceptor may complete relative URLs; the image paths are relative to the
+  // URL that answered
+  const loaded = await getJson(http, url, LOAD_TIMEOUT_MS, 'stencil manifest');
+  return parseStencilManifest(loaded.data, loaded.url);
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

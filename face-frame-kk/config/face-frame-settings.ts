@@ -8,7 +8,8 @@ import {
   SAFE_FILE_NAME,
   sanitizeEmojis,
 } from './face-frame-options';
-import { fetchJson } from './json-fetch';
+import { HttpClient } from '@angular/common/http';
+import { JsonLoadError, getJson } from './json-http';
 import { resolveManifestUrl } from './stencil-manifest';
 
 // face-frame-settings.json, served next to stencils.json from the database, e.g.
@@ -110,24 +111,31 @@ export function checkSettings(data: unknown): CheckedSettings {
 }
 
 /**
- * Same-origin .json only, no redirects, at most 5 seconds; loaded once per URL and page, also when it fails (a server
- * without settings would otherwise be asked again, with a 404, for every editor).
+ * Same-origin .json only, at most 5 seconds, with the app's HttpClient. Loaded once per URL and page; a 404 is kept
+ * too (a server without settings would otherwise be asked again for every editor), other failures (no answer, 401
+ * before a login, 5xx) are tried again by the next editor.
  */
-export function loadSettings(url: string): Promise<unknown> {
+export function loadSettings(http: HttpClient, url: string): Promise<unknown> {
   let pending = cache.get(url);
   if (!pending) {
-    pending = fetchSettings(url);
+    pending = fetchSettings(http, url);
     cache.set(url, pending);
+    pending.catch((e: unknown) => {
+      if (!(e instanceof JsonLoadError && e.status === 404)) {
+        cache.delete(url);
+      }
+    });
   }
   return pending;
 }
 
-async function fetchSettings(url: string): Promise<unknown> {
+async function fetchSettings(http: HttpClient, url: string): Promise<unknown> {
   const parsed = resolveManifestUrl(url);
   if (parsed.origin !== location.origin || !JSON_PATH.test(parsed.pathname)) {
     throw new Error('settings must be a same-origin .json file');
   }
-  return fetchJson(parsed.href, LOAD_TIMEOUT_MS, 'settings');
+  // the URL as the app gave it: an interceptor may complete relative URLs
+  return (await getJson(http, url, LOAD_TIMEOUT_MS, 'settings')).data;
 }
 
 /** Known switches that are true or false; the others are left out and reported. */

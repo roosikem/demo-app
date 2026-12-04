@@ -1,4 +1,5 @@
-import { computed, effect, signal, untracked } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { computed, effect, inject, signal, untracked } from '@angular/core';
 import { FaceFrameError, FaceFrameOptionsInput } from '../config/face-frame-options';
 import { checkSettings, loadSettings } from '../config/face-frame-settings';
 import { StencilManifest, loadStencilManifest } from '../config/stencil-manifest';
@@ -9,6 +10,8 @@ import { NO_STICKER_IMAGES, StickerImage } from '../stickers/sticker.model';
 // - face-frame-settings.json: settings that win over the app's options
 // - stencils.json: the premade stencils and the image stickers
 // A file that is missing or broken changes nothing; the editor then works with what the app has.
+// Both are loaded with the app's HttpClient (provideHttpClient() in app.config.ts), so its interceptors apply;
+// without it a set URL is reported as failed.
 
 export interface ServerSourcesHost {
   settingsUrl(): string | null;
@@ -35,6 +38,7 @@ export class ServerSources {
   private readonly manifestUrl = computed(() => this.host.manifestUrl());
   private settingsLoad: Promise<void> = Promise.resolve();
   private manifestLoad: Promise<StencilManifest | null> = Promise.resolve(null);
+  private readonly http = inject(HttpClient, { optional: true });
 
   constructor(private readonly host: ServerSourcesHost) {
     effect((onCleanup) => {
@@ -76,7 +80,7 @@ export class ServerSources {
 
   private async loadSettings(url: string, cancelled: () => boolean): Promise<void> {
     try {
-      const { settings, problems } = checkSettings(await loadSettings(url));
+      const { settings, problems } = checkSettings(await loadSettings(this.requireHttp(), url));
       if (cancelled()) {
         return;
       }
@@ -100,7 +104,7 @@ export class ServerSources {
     cancelled: () => boolean,
   ): Promise<StencilManifest | null> {
     try {
-      const manifest = await loadStencilManifest(url);
+      const manifest = await loadStencilManifest(this.requireHttp(), url);
       if (!cancelled()) {
         this.stencils.set(manifest.stencils);
         this.stickerImages.set(manifest.stickers);
@@ -114,6 +118,13 @@ export class ServerSources {
       }
       return null;
     }
+  }
+
+  private requireHttp(): HttpClient {
+    if (!this.http) {
+      throw new Error('no HttpClient: add provideHttpClient() to the app providers');
+    }
+    return this.http;
   }
 
   /** Silent by default; with settingsFallback = false every settings problem is reported (to check a file). */
