@@ -139,7 +139,9 @@ max. 200 entries), then every entry goes through the normal stencil validation.
 Instead of the assets folder, the backend can serve the stencils from the database:
 `provideFaceFrame({ stencilManifest: '/api/face-frame/stencils/stencils.json' })` (leading `/`; the API must be
 on the same origin as the app). The images are then loaded from the same URL folder, e.g.
-`/api/face-frame/stencils/img-star-ring.png`. Use either this or the assets folder, not both.
+`/api/face-frame/stencils/12.png`: the id is the row's number from the database sequence, sent as text (`"12"`).
+Use either this or the assets folder, not both: the ids differ (`img-star-ring` from the folder, `12` from the
+database), so a design saved with one does not find its stencil in the other.
 
 Stencils and stickers are rows in the table `face_frame_stencil`, the editor settings are rows in
 `face_frame_setting`. Changes appear after the next refresh by the scheduler, without a restart (a replaced

@@ -10,7 +10,7 @@ circle). Premade stencils come from:
 
 | Case                                                | Where                                                                                                                                                                                                |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Premade image stencils (recommended)**            | the stencil zip on the server: images + `stencils.json`, see "Premade stencils from the server" – no code                                                                                            |
+| **Premade image stencils (recommended)**            | the database on the server, see "Premade stencils from the server" – no code                                                                                            |
 | Image stencils in the app's assets                  | image files in `src/assets/face-frame/stencils/` + `stencils.json`, see "Premade stencils from the assets folder"                                                                                    |
 | Drawn stencils or image stencils with texts in code | a file in the app, e.g. `src/app/photo/company-stencils.ts`, passed in via `frameOptions.stencils` or `provideFaceFrame({ stencils })` (image stencils with texts: see `stencils/image-stencils.ts`) |
 
@@ -28,7 +28,7 @@ frameOptions: FaceFrameOptionsInput = { stencils: COMPANY_STENCILS };
 ## Choosing which stencils are shown
 
 The editor shows the app's `options.stencils` followed by the stencils of `stencils.json`. Which server stencils
-exist is decided by the zip (add, remove or reorder entries in `stencils.json`).
+exist is decided by the database (add, hide or reorder rows).
 
 Notes:
 
@@ -43,7 +43,7 @@ Notes:
 
 ## Removing a stencil
 
-Remove its entry (and image) from the stencil zip, or from the app's list. Users who saved a design with that
+Set `active = false` in the database, or remove it from the app's list. Users who saved a design with that
 stencil get the customized circle next time, until they pick another stencil (photo position and stickers stay). Do not reuse the removed id for a different design later.
 
 ## Coordinates
@@ -136,71 +136,32 @@ max. 200 entries), then every entry goes through the normal stencil validation.
 
 ## Premade stencils from the server
 
-Instead of the assets folder, the backend can serve the stencils from a zip:
+Instead of the assets folder, the backend can serve the stencils from the database:
 `provideFaceFrame({ stencilManifest: '/api/face-frame/stencils/stencils.json' })` (leading `/`; the API must be
 on the same origin as the app). The images are then loaded from the same URL folder, e.g.
-`/api/face-frame/stencils/Celebration/star-ring.png`. Use either this or the assets folder, not both.
+`/api/face-frame/stencils/12.png`: the id is the row's number from the database sequence, sent as text (`"12"`).
+Use either this or the assets folder, not both: the ids differ (`img-star-ring` from the folder, `12` from the
+database), so a design saved with one does not find its stencil in the other.
 
-The zip is stored in the file storage; its file id is configured with `-Dfaceframe.stencils.file-id=<id>` (or
-the environment variable `FACEFRAME_STENCILS_FILE_ID`). The server reads it once at start
-(`FileStorageServiceLocal.getFileByFieldId`, wrapped by `StencilStorage`).
+Stencils and stickers are rows in the table `face_frame_stencil`, the editor settings are rows in
+`face_frame_setting`. Changes appear after the next refresh by the scheduler, without a restart (a replaced
+image with the same id after up to 24 hours, because browsers keep it). Columns, rules, import and SQL examples:
+`docs/task-3/faceframe-database-design.md`.
 
-```
-stencils.zip                 zip the contents of the folder, not the folder itself
-├── stencils.json            exactly this name, at the top level
-├── face-frame-settings.json optional: editor settings (see demo-align/README.md, "Settings from the server")
-├── laurel.png
-├── Celebration/             at most one subfolder level
-│   └── star-ring.png
-└── stickers/                optional: image stickers (lower case, exactly this name)
-    └── heart.png
-```
+- `id`: starts with `img-` for stencils (keeps it apart from stencils an app passes in code), no prefix for
+  stickers. It is stored in users' saved designs: keep it when an image is replaced.
+- `label` (max. 40 characters), and for stencils `category` (max. 30): required. `tags`: optional, max. 10 of 30
+  characters. Lengths count like JavaScript `length` (an emoji usually counts 2). No control characters, text
+  direction marks or `<` `>`; emoji sequences and soft hyphens are fine.
+- Sticker images: square PNG, 128 to 1024 px (256 px is plenty), with transparency, max. 1 MB. They are offered
+  next to the emojis when the app enables `features.stickers`; `stickerEmojis: []` offers images only.
 
-Only PNG files and `stencils.json` are allowed in the zip (`__MACOSX/`, `.DS_Store`, `Thumbs.db` and `.gitkeep`
-are skipped). Limits: 200 stencils, 100 stickers, 1 MB per file, 50 MB unpacked, 60 MB for the zip.
+Stencil images follow the rules in "Image stencils" below. A row that breaks a rule is left out (the server log
+shows the id and the reason as a WARNING), the others are still shown.
 
-`stencils.json` is the master list and is required. Every PNG is listed exactly once, in the order shown:
-
-```json
-{
-  "version": 1,
-  "stencils": [
-    {
-      "id": "img-celebration-star-ring",
-      "file": "Celebration/star-ring.png",
-      "label": "Star ring",
-      "category": "Celebration",
-      "tags": ["stars"]
-    }
-  ],
-  "stickers": [{ "id": "heart", "file": "stickers/heart.png", "label": "Heart" }]
-}
-```
-
-- `id`: starts with `img-` (keeps it apart from stencils an app passes in code), then letters, digits, `-`, `_`,
-  max. 64 characters, unique. It is stored in users' saved designs: keep it when an image is replaced or renamed.
-- `file`: path in the zip, case-sensitive.
-- `label` (max. 40 characters) and `category` (max. 30): required. `tags`: optional, max. 10 of 30 characters.
-  Lengths count like JavaScript `length` (an emoji usually counts 2). No control characters, text direction
-  marks or `<` `>`; emoji sequences and soft hyphens are fine.
-- Other fields are not passed on to the browser.
-- `stickers/` is reserved for stickers: an older zip that used it as a stencil category is now rejected; rename that
-  folder (e.g. `Stickers-stencils/`).
-- `stickers` (optional, only with images in `stickers/`): every image in `stickers/` is listed here, and only
-  there. `id`: letters, digits, `-`, `_`, max. 64 characters, unique among the stickers (no prefix); it is stored in
-  users' saved designs. `label`: max. 40 characters, read by screen readers and shown as tooltip. Sticker images:
-  square PNG, 128 to 1024 px (256 px is plenty), with transparency, max. 1 MB. They are offered next to the emojis
-  when the app enables `features.stickers`; `stickerEmojis: []` offers images only.
-
-The images follow the rules in "Image stencils" below. **One mistake rejects the whole zip** (missing or invalid
-`stencils.json`, an image without an entry, an entry without an image, a duplicate id, a bad image, ...): the
-server log shows the reason as SEVERE and the editor shows only the app's own stencils, if any (otherwise "No
-premade stencils available.").
-
-A first `stencils.json` can be written with `node scripts/face-frame-stencils.mjs <folder>`: it applies the same
-rules, so a folder it accepts is accepted by the server. It takes ids and labels from the names (file name max.
-40 characters for the label, folder name max. 30 for the category) and keeps edited label, category and tags.
-Images in `stickers/` become the `stickers` list (id and label from the file name, an edited label is kept).
+To add a folder of images, run `node scripts/face-frame-stencils.mjs <folder>`: it checks the images and writes
+`stencils.json`, with ids and labels from the file names (an edited label, category or tags are kept). Images in
+`stickers/` become stickers. `docs/db/face-frame-to-sql.mjs` then turns the folder into SQL.
 
 ## Image stencils
 
@@ -208,9 +169,9 @@ Images in `stickers/` become the `stickers` list (id and label from the file nam
   radius 504 px, centred.
 - Compressed, aim for < 200 KB per file (max. 1 MB for premade stencils).
 - Easiest way to make one: switch on `features.stencilCreationAllowed`, design it on the customized circle tab and
-  click "Download as stencil". The PNG meets these rules; rename it before adding it to the zip (the file name
+  click "Download as stencil". The PNG meets these rules; rename it before adding it to the database (the file name
   becomes the stencil id and label), check it by eye (texts, logos) and run `node scripts/face-frame-stencils.mjs <folder>`
-  before zipping.
+  before importing it.
 - Served from the app (`assets/`) or from an https host listed in `options.imageHosts`; other URLs and other
   formats are dropped by the validation.
 

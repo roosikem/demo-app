@@ -106,7 +106,7 @@ export const STENCIL_SIZE = 1024;
 
 /**
  * The frame without the photo, as a PNG with a transparent middle: usable as a premade image stencil
- * (stencil zip). Stickers are left out, like on every premade stencil.
+ * (a new stencil). Stickers are left out, like on every premade stencil.
  */
 export function renderStencilToBlob(config: FrameConfig, size = STENCIL_SIZE): Promise<Blob> {
   const canvas = document.createElement('canvas');

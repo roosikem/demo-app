@@ -24,6 +24,7 @@ export type { FrameLabels } from './config/frame-labels';
 export { FONTS, PALETTES, SWATCHES, TEXT_SWATCHES } from './stencils/stencils';
 export { imageStencils } from './stencils/image-stencils';
 export { parseStencilManifest } from './config/stencil-manifest';
+export { FACE_FRAME_REQUEST } from './config/json-http';
 export type { Palette } from './stencils/stencils';
 export { renderFrame, renderToBlob } from './rendering/frame-renderer';
 export type * from './models/frame.model';

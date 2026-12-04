@@ -1,5 +1,5 @@
 // FaceFrame on Konva: the same public API as the Canvas 2D version, except its drawing functions (renderFrame,
-// renderToBlob; use the editor's exportImage()) and the example helper imageStencils.
+// renderToBlob; use the editor's exportImage()).
 export { FaceFrameEditorComponent } from './editor/face-frame-editor.component';
 export { ColorPickerComponent } from './color-picker/color-picker.component';
 export {
@@ -26,6 +26,7 @@ export { DEFAULT_LABELS } from './config/frame-labels';
 export type { FrameLabels } from './config/frame-labels';
 export { FONTS, PALETTES, SWATCHES, TEXT_SWATCHES } from './stencils/stencils';
 export { parseStencilManifest } from './config/stencil-manifest';
+export { FACE_FRAME_REQUEST } from './config/json-http';
 export type { Palette } from './stencils/stencils';
 export type * from './models/frame.model';
 export { DEFAULT_PHOTO } from './models/frame.model';
