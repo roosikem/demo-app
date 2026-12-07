@@ -1,14 +1,14 @@
-import { clamp, round, signedDegrees } from '../models/numbers';
-import { Point } from '../models/pointer';
-import { SAFE_ID } from '../models/ids';
+import {SAFE_ID} from '../models/ids';
+import {clamp, round, signedDegrees} from '../models/numbers';
+import {Point} from '../models/pointer';
 
 // Stickers placed freely on the framed photo. Positions and sizes are fractions of the frame size, so the same
 // values work for the preview, the export and the saved state, whatever the canvas size.
 
 /** What a sticker shows: an emoji, or an image from the sticker list in stencils.json (by its id). */
 export type StickerContent =
-  | { readonly emoji: string; readonly image?: never }
-  | { readonly image: string; readonly emoji?: never };
+  | {readonly emoji: string; readonly image?: never}
+  | {readonly image: string; readonly emoji?: never};
 
 export type Sticker = StickerContent & StickerPlacement;
 
@@ -37,7 +37,7 @@ export const MAX_STICKERS = 10;
 // shared empty lists: a new [] on every state change would re-run the effects that read them
 export const NO_STICKERS: readonly Sticker[] = Object.freeze([]);
 export const NO_STICKER_IMAGES: readonly StickerImage[] = Object.freeze([]);
-export const STICKER_SIZE = { min: 0.06, max: 0.6, initial: 0.18 } as const;
+export const STICKER_SIZE = {min: 0.06, max: 0.6, initial: 0.18} as const;
 /** distance of the rotate handle from the sticker edge, fraction of the frame */
 export const ROTATE_HANDLE_DISTANCE = 0.07;
 /**
@@ -63,16 +63,16 @@ const MAX_SANITIZED_ITEMS = 100;
 const VARIATION_SELECTOR = /\uFE0F/g;
 /** one start position per possible sticker, near the center first, so new stickers never cover each other */
 const START_POSITIONS: readonly Point[] = [
-  { x: 0.5, y: 0.42 },
-  { x: 0.5, y: 0.58 },
-  { x: 0.38, y: 0.42 },
-  { x: 0.38, y: 0.58 },
-  { x: 0.62, y: 0.42 },
-  { x: 0.62, y: 0.58 },
-  { x: 0.26, y: 0.42 },
-  { x: 0.26, y: 0.58 },
-  { x: 0.74, y: 0.42 },
-  { x: 0.74, y: 0.58 },
+  {x: 0.5, y: 0.42},
+  {x: 0.5, y: 0.58},
+  {x: 0.38, y: 0.42},
+  {x: 0.38, y: 0.58},
+  {x: 0.62, y: 0.42},
+  {x: 0.62, y: 0.58},
+  {x: 0.26, y: 0.42},
+  {x: 0.26, y: 0.58},
+  {x: 0.74, y: 0.42},
+  {x: 0.74, y: 0.58},
 ];
 
 /** A new sticker at the first start position that is not taken yet. */
@@ -82,16 +82,16 @@ export function createSticker(
   existing: readonly Sticker[],
 ): Sticker {
   const free = START_POSITIONS.find(
-    (p) => !existing.some((s) => Math.abs(s.x - p.x) < 0.01 && Math.abs(s.y - p.y) < 0.01),
+    p => !existing.some(s => Math.abs(s.x - p.x) < 0.01 && Math.abs(s.y - p.y) < 0.01),
   );
   // all taken only when stickers were moved onto the start positions: then any of them is fine
   const start = free ?? START_POSITIONS[existing.length % START_POSITIONS.length];
-  return clampSticker({ ...content, id, ...start, size: STICKER_SIZE.initial, rotation: 0 });
+  return clampSticker({...content, id, ...start, size: STICKER_SIZE.initial, rotation: 0});
 }
 
 /** Unique within the list and across sessions, so a restored sticker never takes over a selection. */
 export function newStickerId(existing: readonly Sticker[], now = Date.now()): string {
-  const used = new Set(existing.map((s) => s.id));
+  const used = new Set(existing.map(s => s.id));
   let n = 0;
   let id = `sticker-${now.toString(36)}`;
   while (used.has(id)) {
@@ -101,7 +101,7 @@ export function newStickerId(existing: readonly Sticker[], now = Date.now()): st
 }
 
 export function clampSticker<T extends StickerGeometry>(s: T): T {
-  const center = insideFrame({ x: clamp(s.x, 0, 1, 0.5), y: clamp(s.y, 0, 1, 0.5) });
+  const center = insideFrame({x: clamp(s.x, 0, 1, 0.5), y: clamp(s.y, 0, 1, 0.5)});
   return {
     ...s,
     x: round(center.x, 4),
@@ -117,7 +117,7 @@ function insideFrame(p: Point): Point {
   const d = Math.hypot(dx, dy);
   return d <= CENTER_RADIUS
     ? p
-    : { x: 0.5 + (dx * CENTER_RADIUS) / d, y: 0.5 + (dy * CENTER_RADIUS) / d };
+    : {x: 0.5 + (dx * CENTER_RADIUS) / d, y: 0.5 + (dy * CENTER_RADIUS) / d};
 }
 
 /** Emojis are compared without the variation selector: a heart with and without U+FE0F is the same sticker. */
@@ -149,7 +149,7 @@ export function sanitizeStickers(input: unknown, emojis: readonly string[]): rea
 }
 
 function sanitizeSticker(item: unknown, emojis: readonly string[]): Sticker | null {
-  if (!isRecord(item) || typeof item['id'] !== 'string' || !STICKER_ID.test(item['id'])) {
+  if (!isRecord(item) || typeof item.id !== 'string' || !STICKER_ID.test(item.id)) {
     return null;
   }
   const content = stickerContent(item, emojis);
@@ -158,11 +158,11 @@ function sanitizeSticker(item: unknown, emojis: readonly string[]): Sticker | nu
   }
   return clampSticker({
     ...content,
-    id: item['id'],
-    x: numberOr(item['x'], 0.5),
-    y: numberOr(item['y'], 0.5),
-    size: numberOr(item['size'], STICKER_SIZE.initial),
-    rotation: numberOr(item['rotation'], 0),
+    id: item.id,
+    x: numberOr(item.x, 0.5),
+    y: numberOr(item.y, 0.5),
+    size: numberOr(item.size, STICKER_SIZE.initial),
+    rotation: numberOr(item.rotation, 0),
   });
 }
 
@@ -170,13 +170,13 @@ function stickerContent(
   item: Record<string, unknown>,
   emojis: readonly string[],
 ): StickerContent | null {
-  const { emoji, image } = item;
+  const {emoji, image} = item;
   if (typeof emoji === 'string' && image === undefined) {
-    const offered = emojis.find((e) => sameEmoji(e, emoji));
-    return offered ? { emoji: offered } : null;
+    const offered = emojis.find(e => sameEmoji(e, emoji));
+    return offered ? {emoji: offered} : null;
   }
   if (typeof image === 'string' && emoji === undefined && SAFE_ID.test(image)) {
-    return { image };
+    return {image};
   }
   return null;
 }
@@ -200,7 +200,7 @@ export function sameStickers(a: readonly Sticker[], b: readonly Sticker[]): bool
 
 /** The stickers as shown while one of them is dragged. */
 export function withDraft(stickers: readonly Sticker[], draft: Sticker | null): readonly Sticker[] {
-  return draft ? stickers.map((s) => (s.id === draft.id ? draft : s)) : stickers;
+  return draft ? stickers.map(s => (s.id === draft.id ? draft : s)) : stickers;
 }
 
 /** Konva.Transformer handle names: the corner with the scale handle, the side of the rotate handle (degrees). */
@@ -217,21 +217,21 @@ export interface HandleSides {
 export function handleSides(s: StickerGeometry): HandleSides {
   const half = s.size / 2;
   const corners = [
-    { name: 'bottom-right', at: { x: half, y: half } },
-    { name: 'bottom-left', at: { x: -half, y: half } },
-    { name: 'top-right', at: { x: half, y: -half } },
-    { name: 'top-left', at: { x: -half, y: -half } },
+    {name: 'bottom-right', at: {x: half, y: half}},
+    {name: 'bottom-left', at: {x: -half, y: half}},
+    {name: 'top-right', at: {x: half, y: -half}},
+    {name: 'top-left', at: {x: -half, y: -half}},
   ] as const;
   const reach = half + ROTATE_HANDLE_DISTANCE;
   const knobs = [
-    { angle: 0, at: { x: 0, y: -reach } },
-    { angle: 180, at: { x: 0, y: reach } },
-    { angle: 90, at: { x: reach, y: 0 } },
-    { angle: -90, at: { x: -reach, y: 0 } },
+    {angle: 0, at: {x: 0, y: -reach}},
+    {angle: 180, at: {x: 0, y: reach}},
+    {angle: 90, at: {x: reach, y: 0}},
+    {angle: -90, at: {x: -reach, y: 0}},
   ] as const;
   return {
-    corner: (corners.find((c) => isInside(fromLocal(s, c.at))) ?? corners[0]).name,
-    rotate: (knobs.find((k) => isInside(fromLocal(s, k.at))) ?? knobs[0]).angle,
+    corner: (corners.find(c => isInside(fromLocal(s, c.at))) ?? corners[0]).name,
+    rotate: (knobs.find(k => isInside(fromLocal(s, k.at))) ?? knobs[0]).angle,
   };
 }
 

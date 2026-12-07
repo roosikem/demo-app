@@ -1,5 +1,5 @@
+import {FrameScene, SceneContent} from './frame-scene';
 import Konva from './konva';
-import { FrameScene, SceneContent } from './frame-scene';
 
 // Small pictures of a frame (stencil gallery, chat preview). One off-screen stage draws them all, so a long gallery
 // does not create a canvas per stencil.
@@ -27,7 +27,7 @@ export class ThumbnailRenderer {
       this.stage.add(this.scene.layer);
     }
     this.scene.render(content);
-    return this.stage.toDataURL({ pixelRatio: 1 });
+    return this.stage.toDataURL({pixelRatio: 1});
   }
 
   destroy(): void {

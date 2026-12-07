@@ -1,15 +1,14 @@
-import Konva from './konva';
-import { Arc, Circle, Line, Rect, RectConfig, Transformer } from './konva';
-import { Point } from '../models/pointer';
+import Konva, {Arc, Circle, Line, Rect, RectConfig, Transformer} from './konva';
+import {FrameGeometry, konvaRotation} from '../layout/frame-geometry';
+import {textBand} from '../layout/text-metrics';
+import {Point} from '../models/pointer';
 import {
-  ROTATE_HANDLE_DISTANCE,
-  STICKER_SIZE,
-  Sticker,
   clampSticker,
   handleSides,
+  ROTATE_HANDLE_DISTANCE,
+  Sticker,
+  STICKER_SIZE,
 } from '../stickers/sticker.model';
-import { FrameGeometry, konvaRotation } from '../layout/frame-geometry';
-import { textBand } from '../layout/text-metrics';
 
 // What the user can grab on the preview, above the frame: stickers, the round badge and the texts on the ring. The
 // grab areas are invisible: Konva finds what was pressed and runs the drag, and its Transformer resizes and turns
@@ -52,7 +51,7 @@ export interface InteractionView {
   } | null;
   readonly badgeSelected: boolean;
   /** the movable texts (center and half span in degrees); null for an empty one */
-  readonly texts: readonly ({ readonly center: number; readonly half: number } | null)[];
+  readonly texts: readonly ({readonly center: number; readonly half: number} | null)[];
   readonly textSelected: number | null;
   /** the stickers that can be moved (empty while a premade stencil is applied), with a running drag */
   readonly stickers: readonly Sticker[];
@@ -63,13 +62,13 @@ export interface InteractionView {
 
 export class InteractionLayer {
   readonly layer = new Konva.Layer();
-  private readonly badgeHandle = new Circle({ fill: INVISIBLE, draggable: true });
+  private readonly badgeHandle = new Circle({fill: INVISIBLE, draggable: true});
   private readonly textHandles: Konva.Shape[];
-  private readonly outlines = new Konva.Group({ listening: false });
+  private readonly outlines = new Konva.Group({listening: false});
   private readonly stickerGroup = new Konva.Group();
   private readonly proxies = new Map<string, Rect>();
   /** light line under the transformer border and to the rotate knob, so it shows on dark and light photos */
-  private readonly halo = new Konva.Group({ listening: false });
+  private readonly halo = new Konva.Group({listening: false});
   private readonly transformer: Transformer;
   private readonly lineWidth: number;
   private readonly dash: number[];
@@ -83,7 +82,7 @@ export class InteractionLayer {
   ) {
     this.lineWidth = Math.max(1, size / 240);
     this.dash = [size / 60, size / 90];
-    this.textHandles = [0, 1].map((index) => this.textHandle(index));
+    this.textHandles = [0, 1].map(index => this.textHandle(index));
     this.badgeHandle.on('pointerdown', () => {
       this.stopped = false;
       handlers.badgeDown(this.pointer());
@@ -91,7 +90,7 @@ export class InteractionLayer {
     this.badgeHandle.on('dragmove', () => {
       const at = this.stopped ? null : handlers.badgeMove(this.pointer());
       if (at) {
-        this.badgeHandle.position({ x: at.x * size, y: at.y * size });
+        this.badgeHandle.position({x: at.x * size, y: at.y * size});
       }
     });
     this.badgeHandle.on('dragend', () => {
@@ -162,7 +161,7 @@ export class InteractionLayer {
   }
 
   private syncStickers(view: InteractionView): void {
-    const ids = new Set(view.stickers.map((s) => s.id));
+    const ids = new Set(view.stickers.map(s => s.id));
     for (const [id, proxy] of this.proxies) {
       if (!ids.has(id)) {
         proxy.destroy();
@@ -171,10 +170,10 @@ export class InteractionLayer {
     }
     view.stickers.forEach((s, index) => {
       const proxy = this.proxies.get(s.id) ?? this.createProxy(s.id);
-      proxy.setAttrs({ ...this.box(s), x: s.x * this.size, y: s.y * this.size });
+      proxy.setAttrs({...this.box(s), x: s.x * this.size, y: s.y * this.size});
       proxy.zIndex(index);
     });
-    const selected = view.stickers.find((s) => s.id === view.stickerSelected);
+    const selected = view.stickers.find(s => s.id === view.stickerSelected);
     const proxy = selected ? this.proxies.get(selected.id) : undefined;
     this.halo.destroyChildren();
     if (!selected || !proxy) {
@@ -200,7 +199,7 @@ export class InteractionLayer {
   }
 
   private createProxy(id: string): Rect {
-    const proxy = new Rect({ fill: INVISIBLE, draggable: true });
+    const proxy = new Rect({fill: INVISIBLE, draggable: true});
     proxy.on('pointerdown', () => {
       this.stopped = false;
       this.handlers.stickerDown(id);
@@ -208,11 +207,11 @@ export class InteractionLayer {
     proxy.on('dragmove', () => {
       const s = this.stopped ? null : this.stickerFrom(id, proxy);
       if (s) {
-        proxy.position({ x: s.x * this.size, y: s.y * this.size });
+        proxy.position({x: s.x * this.size, y: s.y * this.size});
         this.handlers.stickerChange(s);
       }
     });
-    proxy.on('transform', (event) => {
+    proxy.on('transform', event => {
       const s = this.stopped ? null : this.stickerFrom(id, proxy, isShift(event.evt));
       if (s) {
         proxy.setAttrs(this.box(s));
@@ -251,7 +250,7 @@ export class InteractionLayer {
 
   /** The sticker as the proxy node has it now, within the limits of the model. */
   private stickerFrom(id: string, proxy: Rect, snap = false): Sticker | null {
-    const s = this.view?.stickers.find((item) => item.id === id);
+    const s = this.view?.stickers.find(item => item.id === id);
     if (!s) {
       return null;
     }
@@ -280,7 +279,7 @@ export class InteractionLayer {
       anchorSize: anchor,
       borderStrokeWidth: lineWidth,
       borderDash: this.dash,
-      anchorStyleFunc: (a) => {
+      anchorStyleFunc: a => {
         const color = this.view?.color ?? DEFAULT_COLOR;
         const rotater = a.hasName('rotater');
         a.setAttrs({
@@ -302,7 +301,7 @@ export class InteractionLayer {
     const lineWidth = this.lineWidth;
     const half = (s.size / 2) * this.size;
     const reach = half + ROTATE_HANDLE_DISTANCE * this.size;
-    const group = new Konva.Group({ x: s.x * this.size, y: s.y * this.size, rotation: s.rotation });
+    const group = new Konva.Group({x: s.x * this.size, y: s.y * this.size, rotation: s.rotation});
     group.add(
       new Rect({
         x: -half,
@@ -315,11 +314,11 @@ export class InteractionLayer {
     );
     // the line to the rotate knob, from the sticker edge
     const a = (rotateSide * Math.PI) / 180;
-    const dir = { x: Math.sin(a), y: -Math.cos(a) };
+    const dir = {x: Math.sin(a), y: -Math.cos(a)};
     const points = [dir.x * half, dir.y * half, dir.x * reach, dir.y * reach];
     group.add(
-      new Line({ points, stroke: OUTLINE, strokeWidth: lineWidth * 3 }),
-      new Line({ points, stroke: color, strokeWidth: lineWidth }),
+      new Line({points, stroke: OUTLINE, strokeWidth: lineWidth * 3}),
+      new Line({points, stroke: color, strokeWidth: lineWidth}),
     );
     this.halo.add(group);
   }
@@ -351,13 +350,13 @@ export class InteractionLayer {
     });
     // the band stays where it is; the text follows the pointer around the ring
     handle.on('dragmove', () => {
-      handle.position({ x: 0, y: 0 });
+      handle.position({x: 0, y: 0});
       if (!this.stopped) {
         this.handlers.textMove(this.pointer());
       }
     });
     handle.on('dragend', () => {
-      handle.position({ x: 0, y: 0 });
+      handle.position({x: 0, y: 0});
       if (!this.stopped) {
         this.handlers.textUp();
       }
@@ -367,12 +366,12 @@ export class InteractionLayer {
 
   private drawOutlines(view: InteractionView): void {
     this.outlines.destroyChildren();
-    const { lineWidth, dash } = this;
+    const {lineWidth, dash} = this;
     const pair = (make: (stroke: string, width: number, dashed: boolean) => Konva.Shape): void => {
       this.outlines.add(make(OUTLINE, lineWidth * 3, false), make(view.color, lineWidth, true));
     };
     if (view.badge && view.badgeSelected) {
-      const { x, y, outer } = view.badge;
+      const {x, y, outer} = view.badge;
       pair(
         (stroke, width, dashed) =>
           new Circle({
@@ -406,8 +405,8 @@ export class InteractionLayer {
   }
 
   private pointer(): Point {
-    const p = this.layer.getStage()?.getPointerPosition() ?? { x: 0, y: 0 };
-    return { x: p.x / this.size, y: p.y / this.size };
+    const p = this.layer.getStage()?.getPointerPosition() ?? {x: 0, y: 0};
+    return {x: p.x / this.size, y: p.y / this.size};
   }
 }
 

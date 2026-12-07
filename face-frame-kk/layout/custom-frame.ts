@@ -1,3 +1,4 @@
+import {readableDirection} from './ring-gaps';
 import {
   ArcText,
   Badge,
@@ -6,11 +7,10 @@ import {
   FrameConfig,
   RingFill,
 } from '../models/frame.model';
-import { readableDirection } from './ring-gaps';
-import { NAVY, PHOTO_BG, TEAL, WHITE } from '../stencils/colors';
-import { FONTS, PALETTES, Palette } from '../stencils/stencils';
-import { deepFreeze } from '../models/freeze';
-import { clamp } from '../models/numbers';
+import {deepFreeze} from '../models/freeze';
+import {clamp} from '../models/numbers';
+import {NAVY, PHOTO_BG, TEAL, WHITE} from '../stencils/colors';
+import {FONTS, Palette, PALETTES} from '../stencils/stencils';
 
 // The customized circle: what the user picks on the custom tab, and how it is turned into a frame to draw.
 
@@ -62,9 +62,9 @@ export const DEFAULT_CUSTOM_STATE: CustomFrameState = deepFreeze({
 });
 
 export const TEXT_MAX_LENGTH = 32;
-export const RING_WIDTH = deepFreeze({ min: 8, max: 30 } as const);
+export const RING_WIDTH = deepFreeze({min: 8, max: 30} as const);
 export const BADGE_LINE_MAX_LENGTH = 14;
-export const BADGE_SIZE = deepFreeze({ min: 80, max: 130, step: 5, initial: 100 } as const);
+export const BADGE_SIZE = deepFreeze({min: 80, max: 130, step: 5, initial: 100} as const);
 /** default position of the round badge: bottom right */
 export const BADGE_ANGLE = 135;
 
@@ -78,13 +78,12 @@ export function normalizeBadgeSize(value: unknown, fallback: number = BADGE_SIZE
 }
 
 // text positions per badge type, so the texts don't overlap the badge
-const TEXT_LAYOUT: Record<
-  CustomFrameState['badge'],
-  { top: number; topSpan: number; bottom: number; bottomSpan: number }
-> = {
-  none: { top: 0, topSpan: 150, bottom: 180, bottomSpan: 150 },
-  bubble: { top: 0, topSpan: 150, bottom: 215, bottomSpan: 100 },
-  diagonal: { top: 322, topSpan: 70, bottom: 232, bottomSpan: 64 },
+interface TextLayout {top: number; topSpan: number; bottom: number; bottomSpan: number}
+
+const TEXT_LAYOUT: Record<CustomFrameState['badge'], TextLayout> = {
+  none: {top: 0, topSpan: 150, bottom: 180, bottomSpan: 150},
+  bubble: {top: 0, topSpan: 150, bottom: 215, bottomSpan: 100},
+  diagonal: {top: 322, topSpan: 70, bottom: 232, bottomSpan: 64},
 };
 
 export interface TextLimits {
@@ -92,7 +91,7 @@ export interface TextLimits {
   readonly badgeLine: number;
 }
 
-const DEFAULT_TEXT_LIMITS: TextLimits = { text: TEXT_MAX_LENGTH, badgeLine: BADGE_LINE_MAX_LENGTH };
+const DEFAULT_TEXT_LIMITS: TextLimits = {text: TEXT_MAX_LENGTH, badgeLine: BADGE_LINE_MAX_LENGTH};
 
 export function buildCustomFrame(
   s: CustomFrameState,
@@ -102,12 +101,12 @@ export function buildCustomFrame(
   const palette = paletteColors(s.paletteId, palettes);
   const fill: RingFill =
     s.ringStyle === 'solid'
-      ? { type: 'solid', color: s.ringColor }
-      : { type: s.ringStyle, colors: palette };
+      ? {type: 'solid', color: s.ringColor}
+      : {type: s.ringStyle, colors: palette};
   const width = clamp(s.ringWidth, RING_WIDTH.min, RING_WIDTH.max) / 100;
   const layout = TEXT_LAYOUT[s.badge];
   return {
-    ring: { fill, width, innerLine: s.innerLine ? { color: WHITE, width: 0.02 } : undefined },
+    ring: {fill, width, innerLine: s.innerLine ? {color: WHITE, width: 0.02} : undefined},
     texts: [
       {
         text: s.topText.slice(0, limits.text),
@@ -137,15 +136,15 @@ function placed(
   direction: ArcText['direction'],
 ): Pick<ArcText, 'center' | 'direction'> {
   return moved === undefined
-    ? { center, direction }
-    : { center: moved, direction: readableDirection(moved) };
+    ? {center, direction}
+    : {center: moved, direction: readableDirection(moved)};
 }
 
 function buildBadge(s: CustomFrameState, maxLine: number): Badge | undefined {
-  const lines = [s.badgeLine1, s.badgeLine2].map((l) => l.slice(0, maxLine));
+  const lines = [s.badgeLine1, s.badgeLine2].map(l => l.slice(0, maxLine));
   const percent = s.badgeSize ?? BADGE_SIZE.initial;
   // only set when changed, so the config of existing designs stays the same
-  const size = percent === BADGE_SIZE.initial ? {} : { scale: percent / 100 };
+  const size = percent === BADGE_SIZE.initial ? {} : {scale: percent / 100};
   switch (s.badge) {
     case 'bubble':
       return {
@@ -156,7 +155,7 @@ function buildBadge(s: CustomFrameState, maxLine: number): Badge | undefined {
         angle: BADGE_ANGLE,
         icon: s.badgeIcon,
         ...size,
-        ...(s.badgePosition ? { at: s.badgePosition } : {}),
+        ...(s.badgePosition ? {at: s.badgePosition} : {}),
       };
     case 'diagonal':
       return {
@@ -182,5 +181,5 @@ export function ringBackground(
 }
 
 function paletteColors(id: string, palettes: readonly Palette[]): readonly string[] {
-  return (palettes.find((p) => p.id === id) ?? palettes[0] ?? PALETTES[0]).colors;
+  return (palettes.find(p => p.id === id) ?? palettes[0] ?? PALETTES[0]).colors;
 }

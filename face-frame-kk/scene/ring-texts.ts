@@ -1,7 +1,7 @@
-import { KonvaText, TextPath } from './konva';
-import { FrameGeometry, konvaRotation } from '../layout/frame-geometry';
-import { DEFAULT_FONT, FONT_OF_BAND, fitText, middleOffsetY } from '../layout/text-metrics';
-import { ArcText, Decoration } from '../models/frame.model';
+import {KonvaText, TextPath} from './konva';
+import {FrameGeometry, konvaRotation} from '../layout/frame-geometry';
+import {DEFAULT_FONT, fitText, FONT_OF_BAND, middleOffsetY} from '../layout/text-metrics';
+import {ArcText, Decoration} from '../models/frame.model';
 
 // Texts and symbols on the ring as Konva nodes. A text runs along an arc in the middle of the ring
 // (TextPath), at the size layout/text-metrics.ts fitted; at the bottom it runs counter-clockwise so it reads

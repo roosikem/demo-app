@@ -1,19 +1,20 @@
-import { InjectionToken, Provider } from '@angular/core';
+import {InjectionToken, Provider} from '@angular/core';
+
+import {DEFAULT_LABELS, FrameLabels} from './frame-labels';
+import {normalizeImageHost, sanitizeStencils} from './stencil-validation';
 import {
   BADGE_LINE_MAX_LENGTH,
   CustomFrameState,
   DEFAULT_CUSTOM_STATE,
-  TEXT_MAX_LENGTH,
   normalizeBadgeSize,
+  TEXT_MAX_LENGTH,
 } from '../layout/custom-frame';
-import { clamp } from '../models/numbers';
-import { DEFAULT_LABELS, FrameLabels } from './frame-labels';
-import { BadgeIcon, ExportFormat, Stencil } from '../models/frame.model';
-import { COLOR_NAMES } from '../stencils/colors';
-import { FONTS, PALETTES, Palette, SWATCHES, TEXT_SWATCHES } from '../stencils/stencils';
-import { deepFreeze } from '../models/freeze';
-import { DEFAULT_STICKER_EMOJIS } from '../stickers/sticker.model';
-import { normalizeImageHost, sanitizeStencils } from './stencil-validation';
+import {BadgeIcon, ExportFormat, Stencil} from '../models/frame.model';
+import {deepFreeze} from '../models/freeze';
+import {clamp} from '../models/numbers';
+import {COLOR_NAMES} from '../stencils/colors';
+import {FONTS, Palette, PALETTES, SWATCHES, TEXT_SWATCHES} from '../stencils/stencils';
+import {DEFAULT_STICKER_EMOJIS} from '../stickers/sticker.model';
 
 // Merge order: DEFAULT_FACE_FRAME_OPTIONS < provideFaceFrame() < [options] input < server settings (settingsUrl)
 
@@ -60,9 +61,9 @@ export interface FaceFrameOptions {
   readonly minWindowWidth: number;
   /** px */
   readonly previewSize: number;
-  readonly zoom: { readonly min: number; readonly max: number };
+  readonly zoom: {readonly min: number; readonly max: number};
   /** Used by exportImage(), showInPhoto and framedChange (= upload). */
-  readonly export: { readonly size: number; readonly format: ExportFormat };
+  readonly export: {readonly size: number; readonly format: ExportFormat};
   readonly download: {
     readonly size: number;
     readonly formats: readonly ExportFormat[];
@@ -104,9 +105,7 @@ export interface FaceFrameOptions {
   readonly stickerEmojis: readonly string[];
 }
 
-export type FaceFrameOptionsInput = Partial<
-  Omit<FaceFrameOptions, 'zoom' | 'export' | 'download' | 'features' | 'badgeMovement'>
-> & {
+export type FaceFrameOptionsInput = Partial<Omit<FaceFrameOptions, 'zoom' | 'export' | 'download' | 'features' | 'badgeMovement'>> & {
   readonly zoom?: Partial<FaceFrameOptions['zoom']>;
   readonly export?: Partial<FaceFrameOptions['export']>;
   readonly download?: Partial<FaceFrameOptions['download']>;
@@ -140,9 +139,9 @@ export const DEFAULT_FACE_FRAME_OPTIONS: FaceFrameOptions = deepFreeze({
   labels: DEFAULT_LABELS,
   minWindowWidth: 1024,
   previewSize: 320,
-  zoom: { min: 1, max: 3 },
-  export: { size: 300, format: 'image/png' },
-  download: { size: 1024, formats: ['image/png', 'image/jpeg'], fileName: DEFAULT_FILE_NAME },
+  zoom: {min: 1, max: 3},
+  export: {size: 300, format: 'image/png'},
+  download: {size: 1024, formats: ['image/png', 'image/jpeg'], fileName: DEFAULT_FILE_NAME},
   minContrast: 3,
   textMaxLength: TEXT_MAX_LENGTH,
   badgeLineMaxLength: BADGE_LINE_MAX_LENGTH,
@@ -163,8 +162,8 @@ export const DEFAULT_FACE_FRAME_OPTIONS: FaceFrameOptions = deepFreeze({
     textMove: true,
     stencilCreationAllowed: false,
   },
-  badgeMovement: { restrictInsideFrame: true, restrictOnText: false },
-  translate: (text) => text,
+  badgeMovement: {restrictInsideFrame: true, restrictOnText: false},
+  translate: text => text,
   translateStencilTexts: false,
   colorNames: COLOR_NAMES,
   imageHosts: [],
@@ -177,7 +176,7 @@ export const DEFAULT_FACE_FRAME_OPTIONS: FaceFrameOptions = deepFreeze({
 export const FACE_FRAME_OPTIONS = new InjectionToken<FaceFrameOptionsInput>('FACE_FRAME_OPTIONS');
 
 export function provideFaceFrame(options: FaceFrameOptionsInput): Provider {
-  return { provide: FACE_FRAME_OPTIONS, useValue: options };
+  return {provide: FACE_FRAME_OPTIONS, useValue: options};
 }
 
 export function mergeFaceFrameOptions(
@@ -201,13 +200,13 @@ export function mergeFaceFrameOptions(
     return {
       ...acc,
       ...(rest as Partial<FaceFrameOptions>),
-      zoom: { ...acc.zoom, ...defined(zoom) },
-      export: { ...acc.export, ...defined(exportOptions) },
-      download: { ...acc.download, ...defined(download) },
-      features: { ...acc.features, ...defined(features) },
-      badgeMovement: { ...acc.badgeMovement, ...defined(badgeMovement) },
-      labels: { ...acc.labels, ...defined(labels) },
-      colorNames: { ...acc.colorNames, ...defined(colorNames) } as FaceFrameOptions['colorNames'],
+      zoom: {...acc.zoom, ...defined(zoom)},
+      export: {...acc.export, ...defined(exportOptions)},
+      download: {...acc.download, ...defined(download)},
+      features: {...acc.features, ...defined(features)},
+      badgeMovement: {...acc.badgeMovement, ...defined(badgeMovement)},
+      labels: {...acc.labels, ...defined(labels)},
+      colorNames: {...acc.colorNames, ...defined(colorNames)} as FaceFrameOptions['colorNames'],
     };
   }, base);
   const imageHosts = (Array.isArray(merged.imageHosts) ? merged.imageHosts : [])
@@ -216,7 +215,7 @@ export function mergeFaceFrameOptions(
   // copies, so arrays passed in by the app are not frozen
   return deepFreeze({
     ...merged,
-    palettes: merged.palettes.map((p) => ({ ...p, colors: [...p.colors] })),
+    palettes: merged.palettes.map(p => ({...p, colors: [...p.colors]})),
     swatches: [...merged.swatches],
     textSwatches: [...merged.textSwatches],
     fonts: [...merged.fonts],
@@ -226,13 +225,13 @@ export function mergeFaceFrameOptions(
     stencilManifest: typeof merged.stencilManifest === 'string' ? merged.stencilManifest : null,
     settingsUrl: typeof merged.settingsUrl === 'string' ? merged.settingsUrl : null,
     settingsFallback: merged.settingsFallback !== false,
-    stencils: sanitizeStencils(merged.stencils, { imageHosts }),
+    stencils: sanitizeStencils(merged.stencils, {imageHosts}),
     stickerEmojis: sanitizeEmojis(merged.stickerEmojis),
     badgeMovement: {
       restrictInsideFrame: merged.badgeMovement.restrictInsideFrame !== false,
       restrictOnText: merged.badgeMovement.restrictOnText === true,
     },
-    export: { ...merged.export, size: clamp(merged.export.size, MIN_EXPORT_SIZE, MAX_EXPORT_SIZE) },
+    export: {...merged.export, size: clamp(merged.export.size, MIN_EXPORT_SIZE, MAX_EXPORT_SIZE)},
     download: {
       ...merged.download,
       formats: [...merged.download.formats],
@@ -244,22 +243,24 @@ export function mergeFaceFrameOptions(
   });
 }
 
+type FaceFrameErrorKey =
+  | 'LOAD_FAILED'
+  | 'EXPORT_FAILED'
+  | 'DOWNLOAD_FAILED'
+  | 'STENCIL_LOAD_FAILED'
+  | 'STENCIL_MANIFEST_FAILED'
+  | 'SETTINGS_FAILED'
+  | 'SETTINGS_INVALID';
+
 export interface FaceFrameError {
-  readonly key:
-    | 'LOAD_FAILED'
-    | 'EXPORT_FAILED'
-    | 'DOWNLOAD_FAILED'
-    | 'STENCIL_LOAD_FAILED'
-    | 'STENCIL_MANIFEST_FAILED'
-    | 'SETTINGS_FAILED'
-    | 'SETTINGS_INVALID';
+  readonly key: FaceFrameErrorKey;
   readonly cause: unknown;
 }
 
 /** An app's defaultCustom may predate newer fields (e.g. badgeSize): those keep the built-in defaults. */
 function mergeDefaultCustom(custom: CustomFrameState): CustomFrameState {
-  const merged = { ...DEFAULT_CUSTOM_STATE, ...defined(custom) };
-  return { ...merged, badgeSize: normalizeBadgeSize(merged.badgeSize) };
+  const merged = {...DEFAULT_CUSTOM_STATE, ...defined(custom)};
+  return {...merged, badgeSize: normalizeBadgeSize(merged.badgeSize)};
 }
 
 const MAX_STICKER_EMOJIS = 32;
@@ -271,12 +272,12 @@ export function sanitizeEmojis(value: unknown): string[] {
   }
   const emojis = value
     .filter((e): e is string => typeof e === 'string' && e.trim().length > 0)
-    .map((e) => e.trim())
-    .filter((e) => e.length <= MAX_EMOJI_LENGTH);
+    .map(e => e.trim())
+    .filter(e => e.length <= MAX_EMOJI_LENGTH);
   return [...new Set(emojis)].slice(0, MAX_STICKER_EMOJIS);
 }
 
-type Defined<T> = { [K in keyof T]?: Exclude<T[K], undefined> };
+type Defined<T> = {[K in keyof T]?: Exclude<T[K], undefined>};
 
 /** Drops undefined fields, so { size: undefined } keeps the default instead of overwriting it. */
 function defined<T extends object>(value: T | undefined): Defined<T> {

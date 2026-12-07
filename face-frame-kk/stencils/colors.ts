@@ -1,4 +1,4 @@
-import { deepFreeze } from '../models/freeze';
+import {deepFreeze} from '../models/freeze';
 
 // Named colors shared by the palettes and the example stencils.
 

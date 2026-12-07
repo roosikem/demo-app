@@ -1,7 +1,8 @@
-import { DestroyRef, Signal, effect, inject, signal, untracked } from '@angular/core';
-import { FrameConfig, PhotoTransform, Stencil } from '../models/frame.model';
-import { EditorContext } from './editor-context';
-import { StencilImageCache } from './stencil-image-cache';
+import {DestroyRef, effect, inject, signal, Signal, untracked} from '@angular/core';
+
+import {EditorContext} from './editor-context';
+import {StencilImageCache} from './stencil-image-cache';
+import {FrameConfig, PhotoTransform, Stencil} from '../models/frame.model';
 
 // The small pictures in the premade stencil gallery: each stencil drawn with the user's photo. Only the stencils
 // that are shown get one; they are kept until the photo, its position or the stencil list changes.
@@ -53,7 +54,7 @@ export class StencilThumbnails {
       const photo = host.photo();
       const stencils = editor.opts().stencils;
       const visible = host.visible();
-      visible.forEach((s) => s.config.image && images.request(s.config.image));
+      visible.forEach(s => s.config.image && images.request(s.config.image));
       const key = [
         image?.src ?? '',
         photo.zoom,
@@ -69,8 +70,8 @@ export class StencilThumbnails {
         this.cache.clear();
       }
       this.render(
-        visible.filter((s) => !this.cache.has(s.id)),
-        { key, image, photo },
+        visible.filter(s => !this.cache.has(s.id)),
+        {key, image, photo},
       );
     });
   }
@@ -78,9 +79,9 @@ export class StencilThumbnails {
   /** Draws in batches, each with the photo the key was made from; stops when the key changes. */
   private render(
     list: readonly Stencil[],
-    drawn: { key: string; image: HTMLImageElement | null; photo: PhotoTransform },
+    drawn: {key: string; image: HTMLImageElement | null; photo: PhotoTransform},
   ): void {
-    const { key, image, photo } = drawn;
+    const {key, image, photo} = drawn;
     let index = 0;
     const step = (): void => {
       if (key !== this.cacheKey || this.destroyed) {

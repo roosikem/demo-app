@@ -1,8 +1,9 @@
-import { Signal } from '@angular/core';
-import { FaceFrameError, FaceFrameOptions } from '../config/face-frame-options';
-import { FaceFrameState } from '../config/face-frame-state';
-import { FrameLabels } from '../config/frame-labels';
-import { CustomFrameState } from '../layout/custom-frame';
+import {Signal} from '@angular/core';
+
+import {FaceFrameError, FaceFrameOptions} from '../config/face-frame-options';
+import {FaceFrameState} from '../config/face-frame-state';
+import {FrameLabels} from '../config/frame-labels';
+import {CustomFrameState} from '../layout/custom-frame';
 
 // The editor component is split into parts (stickers, badge, texts, stencil finder, ...). This is what every part
 // gets from the component: the current options and state, and the actions to change them.

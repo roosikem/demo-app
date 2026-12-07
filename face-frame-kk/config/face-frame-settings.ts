@@ -1,5 +1,5 @@
-import { ExportFormat } from '../models/frame.model';
-import { BADGE_LINE_MAX_LENGTH, TEXT_MAX_LENGTH } from '../layout/custom-frame';
+import {HttpClient} from '@angular/common/http';
+
 import {
   DEFAULT_FACE_FRAME_OPTIONS,
   FaceFrameOptionsInput,
@@ -8,9 +8,10 @@ import {
   SAFE_FILE_NAME,
   sanitizeEmojis,
 } from './face-frame-options';
-import { HttpClient } from '@angular/common/http';
-import { JsonLoadError, getJson } from './json-http';
-import { resolveManifestUrl } from './stencil-manifest';
+import {getJson, JsonLoadError} from './json-http';
+import {resolveManifestUrl} from './stencil-manifest';
+import {BADGE_LINE_MAX_LENGTH, TEXT_MAX_LENGTH} from '../layout/custom-frame';
+import {ExportFormat} from '../models/frame.model';
 
 // face-frame-settings.json, served next to stencils.json from the database, e.g.
 // { "features": { "stickers": true }, "badgeMovement": { "restrictOnText": true }, "download": { "size": 2048 } }
@@ -40,7 +41,7 @@ const MAX_KEY_LENGTH = 40;
 export function checkSettings(data: unknown): CheckedSettings {
   const problems: string[] = [];
   if (!isObject(data)) {
-    return { settings: {}, problems: ['the file is not a JSON object'] };
+    return {settings: {}, problems: ['the file is not a JSON object']};
   }
   const settings: Record<string, unknown> = {};
   const take = (key: string, value: unknown, problem: string | null): void => {
@@ -166,10 +167,10 @@ function exportSettings(value: unknown): [FaceFrameOptionsInput['export'], strin
     return [{}, 'must be an object'];
   }
   const problems: string[] = [];
-  const result: { size?: number; format?: ExportFormat } = { ...imageSize(value, problems) };
+  const result: {size?: number; format?: ExportFormat} = {...imageSize(value, problems)};
   if ('format' in value) {
-    if (FORMATS.includes(value['format'] as ExportFormat)) {
-      result.format = value['format'] as ExportFormat;
+    if (FORMATS.includes(value.format as ExportFormat)) {
+      result.format = value.format as ExportFormat;
     } else {
       problems.push(`format must be one of ${FORMATS.join(', ')}`);
     }
@@ -182,11 +183,11 @@ function downloadSettings(value: unknown): [FaceFrameOptionsInput['download'], s
     return [{}, 'must be an object'];
   }
   const problems: string[] = [];
-  const result: { size?: number; formats?: ExportFormat[]; fileName?: string } = {
+  const result: {size?: number; formats?: ExportFormat[]; fileName?: string} = {
     ...imageSize(value, problems),
   };
   if ('formats' in value) {
-    const formats = value['formats'];
+    const formats = value.formats;
     if (
       Array.isArray(formats) &&
       formats.length > 0 &&
@@ -198,8 +199,8 @@ function downloadSettings(value: unknown): [FaceFrameOptionsInput['download'], s
     }
   }
   if ('fileName' in value) {
-    if (typeof value['fileName'] === 'string' && SAFE_FILE_NAME.test(value['fileName'])) {
-      result.fileName = value['fileName'];
+    if (typeof value.fileName === 'string' && SAFE_FILE_NAME.test(value.fileName)) {
+      result.fileName = value.fileName;
     } else {
       problems.push('fileName must be 1 to 64 of A-Z, a-z, 0-9, _, . and -');
     }
@@ -208,16 +209,16 @@ function downloadSettings(value: unknown): [FaceFrameOptionsInput['download'], s
 }
 
 /** The size of an exported image (export and download), 32 .. 4096 px. */
-function imageSize(value: Record<string, unknown>, problems: string[]): { size?: number } {
+function imageSize(value: Record<string, unknown>, problems: string[]): {size?: number} {
   if (!('size' in value)) {
     return {};
   }
-  const problem = wholeNumber(value['size'], MIN_EXPORT_SIZE, MAX_EXPORT_SIZE);
+  const problem = wholeNumber(value.size, MIN_EXPORT_SIZE, MAX_EXPORT_SIZE);
   if (problem) {
     problems.push(`size ${problem}`);
     return {};
   }
-  return { size: value['size'] as number };
+  return {size: value.size as number};
 }
 
 /** Both or none: a single bound could cross the app's other bound. */
@@ -225,14 +226,14 @@ function zoomRange(value: unknown): [FaceFrameOptionsInput['zoom'], string | nul
   if (!isObject(value)) {
     return [{}, 'must be an object'];
   }
-  const { min, max } = value;
+  const {min, max} = value;
   const valid =
     typeof min === 'number' &&
     typeof max === 'number' &&
     min >= 1 &&
     max <= ZOOM_LIMIT &&
     min < max;
-  return valid ? [{ min, max }, null] : [{}, `needs min and max, 1 <= min < max <= ${ZOOM_LIMIT}`];
+  return valid ? [{min, max}, null] : [{}, `needs min and max, 1 <= min < max <= ${ZOOM_LIMIT}`];
 }
 
 function wholeNumber(value: unknown, min: number, max: number): string | null {

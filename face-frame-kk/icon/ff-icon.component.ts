@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import {ChangeDetectionStrategy, Component, input} from '@angular/core';
 
 // Small inline SVG icons used by the editor buttons.
 
@@ -24,8 +24,9 @@ export type FfIconName =
 
 @Component({
   selector: 'app-ff-icon',
+  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'ff-icon.component', 'aria-hidden': 'true' },
+  host: {"class": 'ff-icon.component', 'aria-hidden': 'true'},
   templateUrl: './ff-icon.component.html',
   styleUrl: './ff-icon.component.scss',
 })

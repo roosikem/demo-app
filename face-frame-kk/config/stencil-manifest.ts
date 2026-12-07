@@ -1,9 +1,10 @@
-import { Stencil } from '../models/frame.model';
-import { BG } from '../stencils/colors';
-import { StickerImage } from '../stickers/sticker.model';
-import { SAFE_ID } from '../models/ids';
-import { HttpClient } from '@angular/common/http';
-import { getJson } from './json-http';
+import {HttpClient} from '@angular/common/http';
+
+import {getJson} from './json-http';
+import {Stencil} from '../models/frame.model';
+import {SAFE_ID} from '../models/ids';
+import {BG} from '../stencils/colors';
+import {StickerImage} from '../stickers/sticker.model';
 
 // stencils.json, written by scripts/face-frame-stencils.mjs:
 // { "version": 1, "stencils": [{ "id": "img-star-ring", "file": "star-ring.png", "label": "Star ring",
@@ -55,11 +56,11 @@ function parseStencils(list: readonly unknown[], base: URL): Stencil[] {
       continue;
     }
     result.push({
-      id: entry['id'],
-      label: entry['label'],
-      category: typeof entry['category'] === 'string' ? entry['category'] : undefined,
-      tags: Array.isArray(entry['tags'])
-        ? entry['tags'].filter((t): t is string => typeof t === 'string')
+      id: entry.id,
+      label: entry.label,
+      category: typeof entry.category === 'string' ? entry.category : undefined,
+      tags: Array.isArray(entry.tags)
+        ? entry.tags.filter((t): t is string => typeof t === 'string')
         : undefined,
       config: {
         // same folder as stencils.json (query / hash of the manifest URL are not used)
@@ -82,11 +83,11 @@ function parseStickers(list: readonly unknown[], base: URL): StickerImage[] {
       isEntry(entry) &&
       SAFE_ID.test(entry.id) &&
       entry.label.trim() &&
-      !result.some((s) => s.id === entry.id)
+      !result.some(s => s.id === entry.id)
     ) {
       // cut like the stencil labels (the server allows 40 characters)
       const label = entry.label.trim().slice(0, MAX_STICKER_LABEL);
-      result.push({ id: entry.id, label, url: new URL(entry.file, base).href });
+      result.push({id: entry.id, label, url: new URL(entry.file, base).href});
     }
   }
   return result;
@@ -100,13 +101,13 @@ function listOf(data: unknown, key: string, max: number): readonly unknown[] {
 /** An entry with the common fields and a safe file name. */
 function isEntry(
   entry: unknown,
-): entry is Record<string, unknown> & { id: string; file: string; label: string } {
+): entry is Record<string, unknown> & {id: string; file: string; label: string} {
   return (
     isObject(entry) &&
-    typeof entry['id'] === 'string' &&
-    typeof entry['file'] === 'string' &&
-    typeof entry['label'] === 'string' &&
-    SAFE_FILE.test(entry['file'])
+    typeof entry.id === 'string' &&
+    typeof entry.file === 'string' &&
+    typeof entry.label === 'string' &&
+    SAFE_FILE.test(entry.file)
   );
 }
 

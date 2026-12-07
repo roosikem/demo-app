@@ -1,21 +1,31 @@
-import { NgTemplateOutlet } from '@angular/common';
+import {NgTemplateOutlet} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  ElementRef,
   computed,
+  DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   model,
   output,
-  Signal,
   signal,
+  Signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import Konva from '../scene/konva';
+
+import {BadgeMover} from './badge-mover';
+import {EditorContext} from './editor-context';
+import {PhotoLoader} from './photo-loader';
+import {ServerSources} from './server-sources';
+import {StencilFinder} from './stencil-finder';
+import {StencilImageCache} from './stencil-image-cache';
+import {StencilThumbnails} from './stencil-thumbnails';
+import {StickerLayer} from './sticker-layer';
+import {TextMover} from './text-mover';
+import {ColorPickerComponent} from '../color-picker/color-picker.component';
 import {
   DEFAULT_FACE_FRAME_OPTIONS,
   FACE_FRAME_OPTIONS,
@@ -23,8 +33,8 @@ import {
   FaceFrameOptions,
   FaceFrameOptionsInput,
   MAX_EXPORT_SIZE,
-  MIN_EXPORT_SIZE,
   mergeFaceFrameOptions,
+  MIN_EXPORT_SIZE,
   stencilFileName,
 } from '../config/face-frame-options';
 import {
@@ -34,17 +44,19 @@ import {
   sanitizeFaceFrameState,
   sanitizePhoto,
 } from '../config/face-frame-state';
-import { DEFAULT_LABELS, FrameLabels } from '../config/frame-labels';
-import { ColorPickerComponent } from '../color-picker/color-picker.component';
-import { FfIconComponent } from '../icon/ff-icon.component';
-import { contrastRatio } from '../layout/contrast';
+import {DEFAULT_LABELS, FrameLabels} from '../config/frame-labels';
+import {FfIconComponent} from '../icon/ff-icon.component';
+import {withBadgeAt} from '../layout/badge-placement';
+import {contrastRatio} from '../layout/contrast';
 import {
   BADGE_SIZE,
+  buildCustomFrame,
   CustomFrameState,
   RING_WIDTH,
-  buildCustomFrame,
   ringBackground,
 } from '../layout/custom-frame';
+import {forgetTextMetrics} from '../layout/text-metrics';
+import {withTextAt} from '../layout/text-placement';
 import {
   BadgeIcon,
   ExportFormat,
@@ -52,27 +64,17 @@ import {
   PhotoTransform,
   Stencil,
 } from '../models/frame.model';
-import { SAFE_ID } from '../models/ids';
-import { clamp } from '../models/numbers';
-import { exportFrame, exportStencil } from '../scene/export-frame';
-import { FrameScene, SceneContent } from '../scene/frame-scene';
-import { InteractionLayer } from '../scene/interaction-layer';
-import { ThumbnailRenderer } from '../scene/thumbnail-renderer';
-import { withBadgeAt } from '../layout/badge-placement';
-import { forgetTextMetrics } from '../layout/text-metrics';
-import { withTextAt } from '../layout/text-placement';
-import { BadgeMover } from './badge-mover';
-import { StickerLayer } from './sticker-layer';
-import { Sticker, withDraft } from '../stickers/sticker.model';
-import { TextMover } from './text-mover';
-import { loadStencilImage } from '../stencils/stencil-images';
-import { Palette } from '../stencils/stencils';
-import { EditorContext } from './editor-context';
-import { PhotoLoader } from './photo-loader';
-import { ServerSources } from './server-sources';
-import { StencilFinder } from './stencil-finder';
-import { StencilImageCache } from './stencil-image-cache';
-import { StencilThumbnails } from './stencil-thumbnails';
+import {SAFE_ID} from '../models/ids';
+import {clamp} from '../models/numbers';
+import {exportFrame, exportStencil} from '../scene/export-frame';
+import {FrameScene, SceneContent} from '../scene/frame-scene';
+import {InteractionLayer} from '../scene/interaction-layer';
+import Konva from '../scene/konva';
+import {ThumbnailRenderer} from '../scene/thumbnail-renderer';
+import {loadStencilImage} from '../stencils/stencil-images';
+import {Palette} from '../stencils/stencils';
+import {Sticker, withDraft} from '../stickers/sticker.model';
+import {FfStyleDirective} from '../style/ff-style.directive';
 
 // The FaceFrame editor on Konva: the preview is a Konva stage, the panel around it is plain Angular. Same inputs,
 // outputs and saved state as the Canvas 2D editor, so a page can use either.
@@ -93,7 +95,8 @@ let nextId = 0;
 
 @Component({
   selector: 'app-face-frame-editor',
-  imports: [NgTemplateOutlet, ColorPickerComponent, FfIconComponent],
+  standalone: true,
+  imports: [NgTemplateOutlet, ColorPickerComponent, FfIconComponent, FfStyleDirective],
   templateUrl: './face-frame-editor.component.html',
   styleUrls: [
     './face-frame-editor.component.scss',
@@ -102,7 +105,7 @@ let nextId = 0;
     './face-frame-stickers.scss',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:resize)': 'onResize()' },
+  host: {'(window:resize)': 'onResize()'},
 })
 export class FaceFrameEditorComponent {
   readonly source = input<Blob | string | null>(null);
@@ -110,15 +113,15 @@ export class FaceFrameEditorComponent {
   readonly state = model<FaceFrameState | null>(null);
   readonly shownInPhoto = input(false);
 
-  readonly changed = output<{ config: FrameConfig; photo: PhotoTransform }>();
+  readonly changed = output<{config: FrameConfig; photo: PhotoTransform}>();
   readonly showInPhoto = output<Blob>();
   readonly framedChange = output<Blob>();
   readonly resetPhotoView = output<void>();
   readonly ready = output<boolean>();
-  readonly downloaded = output<{ blob: Blob; fileName: string }>();
+  readonly downloaded = output<{blob: Blob; fileName: string}>();
   readonly frameError = output<FaceFrameError>();
 
-  private readonly appOptions = inject(FACE_FRAME_OPTIONS, { optional: true });
+  private readonly appOptions = inject(FACE_FRAME_OPTIONS, {optional: true});
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly sources: ServerSources = new ServerSources({
@@ -129,7 +132,7 @@ export class FaceFrameEditorComponent {
     },
     manifestUrl: (): string | null => this.baseOpts().stencilManifest,
     settingsFallback: () => this.opts().settingsFallback,
-    reportError: (error) => this.frameError.emit(error),
+    reportError: error => this.frameError.emit(error),
   });
   private readonly baseOpts: Signal<FaceFrameOptions> = computed(() =>
     mergeFaceFrameOptions(
@@ -144,7 +147,7 @@ export class FaceFrameEditorComponent {
     const base = this.baseOpts();
     const fromServer = this.sources.stencils();
     return fromServer.length
-      ? mergeFaceFrameOptions(base, { stencils: [...base.stencils, ...fromServer] })
+      ? mergeFaceFrameOptions(base, {stencils: [...base.stencils, ...fromServer]})
       : base;
   });
   protected readonly labels = computed<FrameLabels>(() => ({
@@ -152,7 +155,7 @@ export class FaceFrameEditorComponent {
     ...this.opts().labels,
   }));
   protected readonly colorNames = computed(() => {
-    const { colorNames, translate } = this.opts();
+    const {colorNames, translate} = this.opts();
     const translated = Object.create(null) as Record<string, string>;
     for (const hex of Object.keys(colorNames)) {
       translated[hex] = translate(colorNames[hex]);
@@ -175,8 +178,8 @@ export class FaceFrameEditorComponent {
       const badge = raw?.stencilBadge;
       const position = badge?.stencilId === savedId ? sanitizeBadgePosition(badge) : null;
       return position
-        ? { ...sanitized, stencilId: savedId, stencilBadge: { stencilId: savedId, ...position } }
-        : { ...sanitized, stencilId: savedId };
+        ? {...sanitized, stencilId: savedId, stencilBadge: {stencilId: savedId, ...position}}
+        : {...sanitized, stencilId: savedId};
     }
     return sanitized;
   });
@@ -192,11 +195,11 @@ export class FaceFrameEditorComponent {
   private readonly fontsLoaded = signal(0);
   protected readonly badgePercent = computed(() => this.custom().badgeSize ?? BADGE_SIZE.initial);
   protected readonly bothTabs = computed(() => {
-    const { customTab, stencilsTab } = this.opts().features;
+    const {customTab, stencilsTab} = this.opts().features;
     return customTab && stencilsTab;
   });
   protected readonly tab = computed<Tab>(() => {
-    const { customTab, stencilsTab } = this.opts().features;
+    const {customTab, stencilsTab} = this.opts().features;
     if (!stencilsTab) {
       return 'custom';
     }
@@ -219,7 +222,7 @@ export class FaceFrameEditorComponent {
       this.texts.movable() ? 'text-hint' : '',
     ]
       .filter(Boolean)
-      .map((suffix) => `${this.uid}-${suffix}`)
+      .map(suffix => `${this.uid}-${suffix}`)
       .join(' '),
   );
   protected readonly ringWidth = RING_WIDTH;
@@ -235,11 +238,11 @@ export class FaceFrameEditorComponent {
     labels: this.labels,
     tab: this.tab,
     state: this.current,
-    update: (change) => this.update(change),
-    replaceState: (next) => this.state.set(next),
-    patch: (change) => this.patch(change),
+    update: change => this.update(change),
+    replaceState: next => this.state.set(next),
+    patch: change => this.patch(change),
     // only one thing is selected at a time
-    claimSelection: (part) => {
+    claimSelection: part => {
       if (part !== 'badge') {
         this.badge.deselect();
       }
@@ -250,13 +253,13 @@ export class FaceFrameEditorComponent {
         this.stickers.deselect();
       }
     },
-    focusPreview: () => this.stageHost()?.nativeElement.focus({ preventScroll: true }),
-    focusLater: (suffix) => requestAnimationFrame(() => this.findById(suffix)?.focus()),
-    reportError: (error) => this.frameError.emit(error),
+    focusPreview: () => this.stageHost()?.nativeElement.focus({preventScroll: true}),
+    focusLater: suffix => requestAnimationFrame(() => this.findById(suffix)?.focus()),
+    reportError: error => this.frameError.emit(error),
   };
-  private readonly stencilImages = new StencilImageCache((error) => this.frameError.emit(error));
+  private readonly stencilImages = new StencilImageCache(error => this.frameError.emit(error));
   protected readonly finder = new StencilFinder(this.context, {
-    select: (id) => this.selectStencil(id),
+    select: id => this.selectStencil(id),
     scrollTo: (id, focus) => this.scrollToStencil(id, focus),
   });
   /**
@@ -282,13 +285,13 @@ export class FaceFrameEditorComponent {
     }
     const o = this.opts();
     const custom = o.features.textMove
-      ? { ...this.custom(), badgePosition: undefined }
+      ? {...this.custom(), badgePosition: undefined}
       : {
-          ...this.custom(),
-          badgePosition: undefined,
-          topTextAngle: undefined,
-          bottomTextAngle: undefined,
-        };
+        ...this.custom(),
+        badgePosition: undefined,
+        topTextAngle: undefined,
+        bottomTextAngle: undefined,
+      };
     return buildCustomFrame(custom, o.palettes, {
       text: o.textMaxLength,
       badgeLine: o.badgeLineMaxLength,
@@ -341,11 +344,11 @@ export class FaceFrameEditorComponent {
         this.stickers.draft() !== null,
     ),
     revision: this.fontsLoaded,
-    config: (stencil) => this.stencilConfig(stencil),
+    config: stencil => this.stencilConfig(stencil),
     render: (config, image, photo, size, overlay) =>
       this.picture(
         this.thumbnailRenderer,
-        { config, photo: image, transform: photo, stencilImage: overlay },
+        {config, photo: image, transform: photo, stencilImage: overlay},
         size,
       ),
   });
@@ -355,7 +358,7 @@ export class FaceFrameEditorComponent {
       this.sources.manifestPending() &&
       this.tab() === 'stencils' &&
       (!!this.stencilId() || !this.opts().features.customTab) &&
-      !this.opts().stencils.some((s) => s.id === this.stencilId()),
+      !this.opts().stencils.some(s => s.id === this.stencilId()),
   );
 
   /** width the preview card leaves for the preview; 0 until measured */
@@ -392,7 +395,7 @@ export class FaceFrameEditorComponent {
 
   /** follows the width of the preview card, e.g. when the window is resized in the one-column layout */
   private measurePreviewRoom(): void {
-    effect((onCleanup) => {
+    effect(onCleanup => {
       const host = this.stageHost()?.nativeElement;
       const stage = host?.parentElement;
       const card = host?.closest<HTMLElement>('.ff-preview-card');
@@ -420,7 +423,7 @@ export class FaceFrameEditorComponent {
 
   /** a stage per preview element and size */
   private keepStageInHost(): void {
-    effect((onCleanup) => {
+    effect(onCleanup => {
       const host = this.stageHost()?.nativeElement;
       if (!host) {
         return;
@@ -438,21 +441,21 @@ export class FaceFrameEditorComponent {
     const fonts = typeof document === 'undefined' ? undefined : document.fonts;
     const remeasure = (): void => {
       forgetTextMetrics();
-      this.fontsLoaded.update((n) => n + 1);
+      this.fontsLoaded.update(n => n + 1);
     };
     fonts?.addEventListener('loadingdone', remeasure);
     inject(DestroyRef).onDestroy(() => fonts?.removeEventListener('loadingdone', remeasure));
   }
 
   private loadPhotoOnSourceChange(): void {
-    effect((onCleanup) => {
+    effect(onCleanup => {
       const source = this.source();
       let cancelled = false;
       onCleanup(() => (cancelled = true));
       // the image hosts are read once per photo: an options change must not load the photo again
       const imageHosts = untracked(() => this.opts().imageHosts);
       this.loader.load(source, imageHosts).then(
-        (img) => {
+        img => {
           if (!cancelled) {
             this.image.set(img);
             this.loadError.set(false);
@@ -464,7 +467,7 @@ export class FaceFrameEditorComponent {
             this.image.set(null);
             this.loadError.set(true);
             this.ready.emit(false);
-            this.frameError.emit({ key: 'LOAD_FAILED', cause });
+            this.frameError.emit({key: 'LOAD_FAILED', cause});
           }
         },
       );
@@ -482,7 +485,7 @@ export class FaceFrameEditorComponent {
       const config = this.shownConfig();
       const stickers = withDraft(this.stickers.list(), this.stickers.draft());
       const geometry = scene.render(
-        this.sceneContent(config, { ...this.photo(), ...this.draftPhoto() }, stickers),
+        this.sceneContent(config, {...this.photo(), ...this.draftPhoto()}, stickers),
       );
       scene.photoNode.draggable(image !== null);
       scene.layer.batchDraw();
@@ -518,7 +521,7 @@ export class FaceFrameEditorComponent {
           this.smallPreview.set(this.picture(this.chatRenderer, content, SMALL_PREVIEW_SIZE)),
         );
       }
-      this.changed.emit({ config, photo });
+      this.changed.emit({config, photo});
       if (this.image() && untracked(this.shownInPhoto)) {
         // reports its own errors (frameError), so nothing is left to await here
         void this.queueFramedChange();
@@ -563,7 +566,7 @@ export class FaceFrameEditorComponent {
     const outputSize =
       size === undefined ? o.export.size : clamp(size, MIN_EXPORT_SIZE, MAX_EXPORT_SIZE);
     return exportFrame(
-      { config, photo: image, transform, stencilImage, stickers, stickerImages },
+      {config, photo: image, transform, stencilImage, stickers, stickerImages},
       outputSize,
       format ?? o.export.format,
     );
@@ -576,12 +579,12 @@ export class FaceFrameEditorComponent {
     this.texts.clear();
     const initial = initialFaceFrameState(this.opts());
     // like every other change, a reset leaves saved stickers alone while the feature is off
-    const { stickers } = this.current();
-    this.state.set(this.opts().features.stickers || !stickers ? initial : { ...initial, stickers });
+    const {stickers} = this.current();
+    this.state.set(this.opts().features.stickers || !stickers ? initial : {...initial, stickers});
   }
 
   protected setFormat(format: ExportFormat): void {
-    this.update({ downloadFormat: format });
+    this.update({downloadFormat: format});
   }
 
   protected formatLabel(format: ExportFormat): string {
@@ -596,21 +599,21 @@ export class FaceFrameEditorComponent {
     try {
       this.showInPhoto.emit(await this.exportImage());
     } catch (cause) {
-      this.frameError.emit({ key: 'EXPORT_FAILED', cause });
+      this.frameError.emit({key: 'EXPORT_FAILED', cause});
     }
   }
 
   /** Saves the framed photo as a file (options.download: size, file name). */
   protected async download(): Promise<void> {
-    const { size, fileName } = this.opts().download;
+    const {size, fileName} = this.opts().download;
     const format = this.format();
     try {
       const blob = await this.exportImage(size, format);
       const name = `${fileName}.${format === 'image/jpeg' ? 'jpg' : 'png'}`;
       this.saveFile(blob, name);
-      this.downloaded.emit({ blob, fileName: name });
+      this.downloaded.emit({blob, fileName: name});
     } catch (cause) {
-      this.frameError.emit({ key: 'DOWNLOAD_FAILED', cause });
+      this.frameError.emit({key: 'DOWNLOAD_FAILED', cause});
     }
   }
 
@@ -621,7 +624,7 @@ export class FaceFrameEditorComponent {
       const blob = await exportStencil(this.config(), this.fontsLoaded());
       this.saveFile(blob, stencilFileName(this.opts().download.fileName));
     } catch (cause) {
-      this.frameError.emit({ key: 'DOWNLOAD_FAILED', cause });
+      this.frameError.emit({key: 'DOWNLOAD_FAILED', cause});
     }
   }
 
@@ -635,15 +638,15 @@ export class FaceFrameEditorComponent {
   }
 
   protected setPhoto(change: Partial<PhotoTransform>): void {
-    this.update({ photo: sanitizePhoto({ ...this.photo(), ...change }, this.opts()) });
+    this.update({photo: sanitizePhoto({...this.photo(), ...change}, this.opts())});
   }
 
   protected zoomBy(direction: 1 | -1): void {
-    this.setPhoto({ zoom: this.photo().zoom * ZOOM_STEP_BUTTON ** direction });
+    this.setPhoto({zoom: this.photo().zoom * ZOOM_STEP_BUTTON ** direction});
   }
 
   protected rotateBy(degrees: number): void {
-    this.setPhoto({ rotation: this.photo().rotation + degrees });
+    this.setPhoto({rotation: this.photo().rotation + degrees});
   }
 
   protected resetPositions(): void {
@@ -656,7 +659,7 @@ export class FaceFrameEditorComponent {
   }
 
   protected resetPhoto(): void {
-    this.update({ photo: initialFaceFrameState(this.opts()).photo });
+    this.update({photo: initialFaceFrameState(this.opts()).photo});
   }
 
   protected onWheel(event: WheelEvent): void {
@@ -664,7 +667,7 @@ export class FaceFrameEditorComponent {
       return;
     }
     event.preventDefault();
-    this.setPhoto({ zoom: this.photo().zoom * ZOOM_STEP_WHEEL ** (event.deltaY < 0 ? 1 : -1) });
+    this.setPhoto({zoom: this.photo().zoom * ZOOM_STEP_WHEEL ** (event.deltaY < 0 ? 1 : -1)});
   }
 
   protected onKey(event: KeyboardEvent): void {
@@ -682,13 +685,13 @@ export class FaceFrameEditorComponent {
     const step = event.shiftKey ? KEY_STEP_LARGE : KEY_STEP;
     const p = this.photo();
     const moves: Readonly<Partial<Record<string, Partial<PhotoTransform>>>> = {
-      ArrowLeft: { offsetX: p.offsetX - step },
-      ArrowRight: { offsetX: p.offsetX + step },
-      ArrowUp: { offsetY: p.offsetY - step },
-      ArrowDown: { offsetY: p.offsetY + step },
-      '+': { zoom: p.zoom * ZOOM_STEP_KEY },
-      '=': { zoom: p.zoom * ZOOM_STEP_KEY },
-      '-': { zoom: p.zoom / ZOOM_STEP_KEY },
+      "ArrowLeft": {offsetX: p.offsetX - step},
+      "ArrowRight": {offsetX: p.offsetX + step},
+      "ArrowUp": {offsetY: p.offsetY - step},
+      "ArrowDown": {offsetY: p.offsetY + step},
+      '+': {zoom: p.zoom * ZOOM_STEP_KEY},
+      '=': {zoom: p.zoom * ZOOM_STEP_KEY},
+      '-': {zoom: p.zoom / ZOOM_STEP_KEY},
     };
     const move = moves[event.key];
     if (move) {
@@ -698,22 +701,22 @@ export class FaceFrameEditorComponent {
   }
 
   protected patch(change: Partial<CustomFrameState>): void {
-    this.update({ custom: { ...this.custom(), ...change } });
+    this.update({custom: {...this.custom(), ...change}});
   }
 
   protected resetCustom(): void {
-    this.update({ custom: this.opts().defaultCustom });
+    this.update({custom: this.opts().defaultCustom});
   }
 
   protected selectTab(tab: Tab): void {
-    this.update({ tab });
+    this.update({tab});
     if (tab === 'stencils') {
       this.scrollToStencil(this.stencilId(), false);
     }
   }
 
   protected selectStencil(id: string): void {
-    this.update({ stencilId: id });
+    this.update({stencilId: id});
   }
 
   /** Left / right arrow switch between the two tabs (tablist keyboard pattern). */
@@ -733,7 +736,7 @@ export class FaceFrameEditorComponent {
 
   protected ringStyleLabel(style: CustomFrameState['ringStyle']): string {
     const t = this.labels();
-    return { solid: t.styleSolid, gradient: t.styleGradient, segments: t.styleSegments }[style];
+    return {solid: t.styleSolid, gradient: t.styleGradient, segments: t.styleSegments}[style];
   }
 
   protected iconLabel(icon: BadgeIcon): string {
@@ -765,17 +768,17 @@ export class FaceFrameEditorComponent {
 
   /** The stencil as drawn: with translated texts if options.translateStencilTexts is set. */
   private stencilConfig(stencil: Stencil): FrameConfig {
-    const { translate, translateStencilTexts } = this.opts();
+    const {translate, translateStencilTexts} = this.opts();
     if (!translateStencilTexts) {
       return stencil.config;
     }
     const c = stencil.config;
     const badge = c.badge && {
       ...c.badge,
-      lines: c.badge.lines.map((line) => translate(line)),
-      ...(c.badge.shape === 'diagonal' ? { title: translate(c.badge.title) } : {}),
+      lines: c.badge.lines.map(line => translate(line)),
+      ...(c.badge.shape === 'diagonal' ? {title: translate(c.badge.title)} : {}),
     };
-    return { ...c, texts: c.texts.map((t) => ({ ...t, text: translate(t.text) })), badge };
+    return {...c, texts: c.texts.map(t => ({...t, text: translate(t.text)})), badge};
   }
 
   private findById(suffix: string): HTMLElement | null {
@@ -786,9 +789,9 @@ export class FaceFrameEditorComponent {
   private scrollToStencil(id: string, focus: boolean): void {
     requestAnimationFrame(() => {
       const el = this.findById(`st-${id}`);
-      el?.scrollIntoView({ block: 'nearest' });
+      el?.scrollIntoView({block: 'nearest'});
       if (focus) {
-        el?.focus({ preventScroll: true });
+        el?.focus({preventScroll: true});
       }
     });
   }
@@ -802,22 +805,22 @@ export class FaceFrameEditorComponent {
   }
 
   private update(change: Partial<FaceFrameState>): void {
-    this.state.set({ ...this.current(), ...change });
+    this.state.set({...this.current(), ...change});
   }
 
   private createStage(host: HTMLDivElement, size: number): Konva.Stage {
-    const stage = new Konva.Stage({ container: host, width: size, height: size });
+    const stage = new Konva.Stage({container: host, width: size, height: size});
     const scene = new FrameScene(size);
     const interaction = new InteractionLayer(size, {
-      badgeDown: (p) => this.badge.startDrag(p),
-      badgeMove: (p) => this.badge.dragTo(p),
+      badgeDown: p => this.badge.startDrag(p),
+      badgeMove: p => this.badge.dragTo(p),
       badgeUp: () => this.badge.endDrag(),
       textDown: (index, p) => this.texts.startDrag(index, p),
-      textMove: (p) => this.texts.dragTo(p),
+      textMove: p => this.texts.dragTo(p),
       textUp: () => this.texts.endDrag(),
-      stickerDown: (id) => this.stickers.select(id),
-      stickerChange: (draft) => this.stickers.preview(draft),
-      stickerUp: (result) => this.stickers.commit(result),
+      stickerDown: id => this.stickers.select(id),
+      stickerChange: draft => this.stickers.preview(draft),
+      stickerUp: result => this.stickers.commit(result),
     });
     stage.add(scene.layer, interaction.layer);
     // as the Canvas 2D version: at most 3 device pixels per CSS pixel (memory on 4x screens)
@@ -826,8 +829,8 @@ export class FaceFrameEditorComponent {
       layer.getCanvas().setPixelRatio(ratio);
     }
     // a press on the photo (or next to it) ends the badge and text selection; every press focuses the preview
-    stage.on('pointerdown', (event) => {
-      host.focus({ preventScroll: true });
+    stage.on('pointerdown', event => {
+      host.focus({preventScroll: true});
       if (!interaction.owns(event.target)) {
         this.badge.deselect();
         this.texts.deselect();
@@ -853,7 +856,7 @@ export class FaceFrameEditorComponent {
       // reported once, not on every change
       if (!this.taintReported) {
         this.taintReported = true;
-        this.frameError.emit({ key: 'STENCIL_LOAD_FAILED', cause });
+        this.frameError.emit({key: 'STENCIL_LOAD_FAILED', cause});
       }
       return '';
     }
@@ -870,12 +873,12 @@ export class FaceFrameEditorComponent {
   private makePhotoDraggable(scene: FrameScene, host: HTMLElement): void {
     const node = scene.photoNode;
     // the photo center stays within half a photo circle of the frame center, like the saved offsets
-    node.dragBoundFunc((pos) => {
-      const { offsetX, offsetY } = scene.offsetsAt(pos.x, pos.y);
-      const p = sanitizePhoto({ ...this.photo(), offsetX, offsetY }, this.opts());
+    node.dragBoundFunc(pos => {
+      const {offsetX, offsetY} = scene.offsetsAt(pos.x, pos.y);
+      const p = sanitizePhoto({...this.photo(), offsetX, offsetY}, this.opts());
       return scene.positionOf(p);
     });
-    node.on('dragstart', () => host.focus({ preventScroll: true }));
+    node.on('dragstart', () => host.focus({preventScroll: true}));
     // only the position is dragged: a zoom or turn meanwhile (wheel, keys) is kept
     node.on('dragmove', () => this.draftPhoto.set(scene.offsetsAt(node.x(), node.y())));
     node.on('dragend', () => {
@@ -900,7 +903,7 @@ export class FaceFrameEditorComponent {
         this.framedChange.emit(await this.exportImage());
       } while (this.exportAgain);
     } catch (cause) {
-      this.frameError.emit({ key: 'EXPORT_FAILED', cause });
+      this.frameError.emit({key: 'EXPORT_FAILED', cause});
     } finally {
       this.exporting = false;
     }

@@ -1,16 +1,17 @@
-import { computed, effect, signal, untracked } from '@angular/core';
-import { FrameConfig } from '../models/frame.model';
-import { clamp, signedDegrees } from '../models/numbers';
-import { Point, angleFromTop } from '../models/pointer';
+import {computed, effect, signal, untracked} from '@angular/core';
+
+import {EditorContext} from './editor-context';
 import {
-  AngleRange,
   angleInRange,
+  AngleRange,
   constrainAngle,
   readableDirection,
   storedAngle,
 } from '../layout/ring-gaps';
-import { freeTextRange, halfSpans, keepTextsApart } from '../layout/text-placement';
-import { EditorContext } from './editor-context';
+import {freeTextRange, halfSpans, keepTextsApart} from '../layout/text-placement';
+import {FrameConfig} from '../models/frame.model';
+import {clamp, signedDegrees} from '../models/numbers';
+import {angleFromTop, Point} from '../models/pointer';
 
 // Moving the top and bottom text of the customized circle along the ring (options.features.textMove): dragged on
 // the preview or moved with the arrow keys. A text never goes onto the other one. Texts are numbered as in the
@@ -51,7 +52,7 @@ export class TextMover {
     () => this.editor.opts().features.textMove && this.editor.tab() === 'custom',
   );
   readonly moved = computed(() => {
-    const { topTextAngle, bottomTextAngle } = this.editor.state().custom;
+    const {topTextAngle, bottomTextAngle} = this.editor.state().custom;
     return this.movable() && (topTextAngle !== undefined || bottomTextAngle !== undefined);
   });
   private readonly selectedIndex = signal<number | null>(null);
@@ -86,21 +87,21 @@ export class TextMover {
     if (!this.movable()) {
       return config;
     }
-    const { topTextAngle, bottomTextAngle } = this.editor.state().custom;
+    const {topTextAngle, bottomTextAngle} = this.editor.state().custom;
     const moved = [topTextAngle, bottomTextAngle]
       .map((angle, index) => (angle === undefined ? -1 : index))
-      .filter((index) => index >= 0);
+      .filter(index => index >= 0);
     return moved.length ? keepTextsApart(config, moved) : config;
   }
 
   /** Center and half the angle of each movable text of `config` (e.g. with a drag in progress); null if empty. */
-  arcsIn(config: FrameConfig): ({ readonly center: number; readonly half: number } | null)[] {
+  arcsIn(config: FrameConfig): ({readonly center: number; readonly half: number} | null)[] {
     if (!this.movable()) {
       return [];
     }
     const halves = halfSpans(config);
     return config.texts.map((t, i) =>
-      halves[i] > 0 ? { center: t.center, half: halves[i] } : null,
+      halves[i] > 0 ? {center: t.center, half: halves[i]} : null,
     );
   }
 
@@ -125,9 +126,9 @@ export class TextMover {
 
   /** Both texts back where the layout has them. */
   reset(): void {
-    const { topTextAngle, bottomTextAngle, ...custom } = this.editor.state().custom;
+    const {topTextAngle, bottomTextAngle, ...custom} = this.editor.state().custom;
     if (topTextAngle !== undefined || bottomTextAngle !== undefined) {
-      this.editor.update({ custom });
+      this.editor.update({custom});
     }
   }
 
@@ -165,7 +166,7 @@ export class TextMover {
       d.range,
       d.range ? clamp(d.wanted, d.range.min, d.range.max) : d.wanted,
     );
-    this.draft.set({ index: d.index, center });
+    this.draft.set({index: d.index, center});
   }
 
   /** Released: saved once, if it moved (a click only selects). */
@@ -222,18 +223,18 @@ export class TextMover {
   }
 
   private save(index: number, center: number): void {
-    this.editor.patch(index === 0 ? { topTextAngle: center } : { bottomTextAngle: center });
+    this.editor.patch(index === 0 ? {topTextAngle: center} : {bottomTextAngle: center});
   }
 
   /** null for an empty text, or when the other text leaves no room */
-  private text(index: number): { center: number; range: AngleRange } | null {
+  private text(index: number): {center: number; range: AngleRange} | null {
     const config = this.frame();
     const text = config.texts[index];
     if (!this.movable() || !text?.text.trim()) {
       return null;
     }
     const range = freeTextRange(config, index);
-    return range && { center: text.center, range };
+    return range && {center: text.center, range};
   }
 }
 

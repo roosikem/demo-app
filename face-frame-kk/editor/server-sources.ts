@@ -1,10 +1,11 @@
-import { HttpClient } from '@angular/common/http';
-import { computed, effect, inject, signal, untracked } from '@angular/core';
-import { FaceFrameError, FaceFrameOptionsInput } from '../config/face-frame-options';
-import { checkSettings, loadSettings } from '../config/face-frame-settings';
-import { StencilManifest, loadStencilManifest } from '../config/stencil-manifest';
-import { Stencil } from '../models/frame.model';
-import { NO_STICKER_IMAGES, StickerImage } from '../stickers/sticker.model';
+import {HttpClient} from '@angular/common/http';
+import {computed, effect, inject, signal, untracked} from '@angular/core';
+
+import {FaceFrameError, FaceFrameOptionsInput} from '../config/face-frame-options';
+import {checkSettings, loadSettings} from '../config/face-frame-settings';
+import {loadStencilManifest, StencilManifest} from '../config/stencil-manifest';
+import {Stencil} from '../models/frame.model';
+import {NO_STICKER_IMAGES, StickerImage} from '../stickers/sticker.model';
 
 // Loads what the editor gets from the server:
 // - face-frame-settings.json: settings that win over the app's options
@@ -38,10 +39,10 @@ export class ServerSources {
   private readonly manifestUrl = computed(() => this.host.manifestUrl());
   private settingsLoad: Promise<void> = Promise.resolve();
   private manifestLoad: Promise<StencilManifest | null> = Promise.resolve(null);
-  private readonly http = inject(HttpClient, { optional: true });
+  private readonly http = inject(HttpClient, {optional: true});
 
   constructor(private readonly host: ServerSourcesHost) {
-    effect((onCleanup) => {
+    effect(onCleanup => {
       const url = this.settingsUrl();
       let cancelled = false;
       onCleanup(() => (cancelled = true));
@@ -52,7 +53,7 @@ export class ServerSources {
       this.settingsLoad = url ? this.loadSettings(url, () => cancelled) : Promise.resolve();
     });
 
-    effect((onCleanup) => {
+    effect(onCleanup => {
       const url = this.manifestUrl();
       let cancelled = false;
       onCleanup(() => (cancelled = true));
@@ -80,7 +81,7 @@ export class ServerSources {
 
   private async loadSettings(url: string, cancelled: () => boolean): Promise<void> {
     try {
-      const { settings, problems } = checkSettings(await loadSettings(this.requireHttp(), url));
+      const {settings, problems} = checkSettings(await loadSettings(this.requireHttp(), url));
       if (cancelled()) {
         return;
       }
@@ -114,7 +115,7 @@ export class ServerSources {
     } catch (cause) {
       if (!cancelled()) {
         this.manifestStatus.set('failed');
-        this.host.reportError({ key: 'STENCIL_MANIFEST_FAILED', cause });
+        this.host.reportError({key: 'STENCIL_MANIFEST_FAILED', cause});
       }
       return null;
     }
@@ -133,6 +134,6 @@ export class ServerSources {
       return;
     }
     console.warn(`FaceFrame ${key}: the app's or the built-in value is used instead`, cause);
-    this.host.reportError({ key, cause });
+    this.host.reportError({key, cause});
   }
 }

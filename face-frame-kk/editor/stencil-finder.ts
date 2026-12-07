@@ -1,6 +1,7 @@
-import { computed, signal } from '@angular/core';
-import { Stencil } from '../models/frame.model';
-import { EditorContext } from './editor-context';
+import {computed, signal} from '@angular/core';
+
+import {EditorContext} from './editor-context';
+import {Stencil} from '../models/frame.model';
 
 // Finding a premade stencil: the search box, the category chips, the dropdown and the arrow keys in the gallery.
 
@@ -31,22 +32,22 @@ export class StencilFinder {
     const category = this.category();
     const translate = this.editor.opts().translate;
     return this.stencils().filter(
-      (s) => (!category || s.category === category) && (!q || searchText(s, translate).includes(q)),
+      s => (!category || s.category === category) && (!q || searchText(s, translate).includes(q)),
     );
   });
   /** for the dropdown; stencils without a category go last, without an optgroup */
   readonly groups = computed(() => {
-    const groups = this.categories().map((category) => ({
+    const groups = this.categories().map(category => ({
       category,
-      stencils: this.stencils().filter((s) => s.category === category),
+      stencils: this.stencils().filter(s => s.category === category),
     }));
-    const rest = this.stencils().filter((s) => !s.category);
-    return rest.length ? [...groups, { category: '', stencils: rest }] : groups;
+    const rest = this.stencils().filter(s => !s.category);
+    return rest.length ? [...groups, {category: '', stencils: rest}] : groups;
   });
-  readonly selected = computed(() => this.stencils().find((s) => s.id === this.selectedId()));
+  readonly selected = computed(() => this.stencils().find(s => s.id === this.selectedId()));
   /** the selected stencil is hidden by the search or the category */
   readonly selectedHidden = computed(
-    () => !!this.selected() && !this.visible().some((s) => s.id === this.selectedId()),
+    () => !!this.selected() && !this.visible().some(s => s.id === this.selectedId()),
   );
   /** roving tabindex: only one card is in the tab order */
   readonly focusableId = computed(() =>
@@ -113,7 +114,7 @@ export class StencilFinder {
       : 1;
     const current = Math.max(
       0,
-      list.findIndex((s) => s.id === this.focusableId()),
+      list.findIndex(s => s.id === this.focusableId()),
     );
     const moves: Readonly<Partial<Record<string, number>>> = {
       ArrowRight: current + 1,
@@ -143,7 +144,7 @@ function searchText(s: Stencil, translate: (text: string) => string): string {
     s.label,
     s.category ?? '',
     ...(s.tags ?? []),
-    ...c.texts.map((t) => t.text),
+    ...c.texts.map(t => t.text),
     ...badge,
   ];
   return [...words, ...words.map(translate)].join(' ').toLowerCase();

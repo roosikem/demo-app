@@ -44,7 +44,7 @@ export class PhotoLoader {
       this.pending.src = '';
       this.pending = null;
     }
-    this.objectUrls.forEach((url) => URL.revokeObjectURL(url));
+    this.objectUrls.forEach(url => URL.revokeObjectURL(url));
     this.objectUrls = [];
   }
 
@@ -105,7 +105,7 @@ export class PhotoLoader {
     canvas.width = Math.round(img.naturalWidth * scale);
     canvas.height = Math.round(img.naturalHeight * scale);
     canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) {
       throw new Error('photo could not be scaled down');
     }

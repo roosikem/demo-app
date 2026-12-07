@@ -1,4 +1,4 @@
-import { deepFreeze } from '../models/freeze';
+import {deepFreeze} from '../models/freeze';
 
 // Default (English) texts, override via options.labels
 export interface FrameLabels {

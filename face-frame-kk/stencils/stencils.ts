@@ -16,7 +16,7 @@ import {
   WHITE,
   YELLOW,
 } from './colors';
-import { deepFreeze } from '../models/freeze';
+import {deepFreeze} from '../models/freeze';
 
 // Colors, palettes and fonts of the customized circle. The premade stencils come from the server (stencils.json,
 // see README.md); an app can still pass its own with options.stencils.
@@ -28,10 +28,10 @@ export interface Palette {
 }
 
 export const PALETTES: readonly Palette[] = deepFreeze([
-  { id: 'ocean', label: 'Ocean', colors: [MINT, SKY, VIOLET] },
-  { id: 'sunset', label: 'Sunset', colors: [YELLOW, CORAL, RED] },
-  { id: 'forest', label: 'Forest', colors: [TEAL, GREEN, LIME] },
-  { id: 'rainbow', label: 'Rainbow', colors: [CORAL, YELLOW, GREEN, BLUE, VIOLET] },
+  {id: 'ocean', label: 'Ocean', colors: [MINT, SKY, VIOLET]},
+  {id: 'sunset', label: 'Sunset', colors: [YELLOW, CORAL, RED]},
+  {id: 'forest', label: 'Forest', colors: [TEAL, GREEN, LIME]},
+  {id: 'rainbow', label: 'Rainbow', colors: [CORAL, YELLOW, GREEN, BLUE, VIOLET]},
 ]);
 
 export const SWATCHES: readonly string[] = deepFreeze([

@@ -1,6 +1,6 @@
-import { Signal, computed, effect, signal, untracked } from '@angular/core';
-import { BadgePosition, FrameConfig, Stencil } from '../models/frame.model';
-import { round } from '../models/numbers';
+import {computed, effect, signal, Signal, untracked} from '@angular/core';
+
+import {EditorContext} from './editor-context';
 import {
   BadgeMove,
   designedBadgePosition,
@@ -8,9 +8,10 @@ import {
   placeBadge,
   withBadgeAt,
 } from '../layout/badge-placement';
-import { bubblePlacement, solidRingColor } from '../layout/bubble-layout';
-import { frameGeometry } from '../layout/frame-geometry';
-import { EditorContext } from './editor-context';
+import {bubblePlacement, solidRingColor} from '../layout/bubble-layout';
+import {frameGeometry} from '../layout/frame-geometry';
+import {BadgePosition, FrameConfig, Stencil} from '../models/frame.model';
+import {round} from '../models/numbers';
 
 // Moving the round badge (options.features.badgeMove): dragged on the preview or moved with the arrow keys. The
 // position is saved in the customized circle, or per stencil; an untouched badge stays where the design has it.
@@ -21,10 +22,10 @@ const UNCHANGED_POSITION = 0.001;
 const KEY_STEP = 0.005;
 const KEY_STEP_LARGE = 0.025;
 const KEY_MOVES: Readonly<Partial<Record<string, BadgePosition>>> = {
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
+  ArrowLeft: {x: -1, y: 0},
+  ArrowRight: {x: 1, y: 0},
+  ArrowUp: {x: 0, y: -1},
+  ArrowDown: {x: 0, y: 1},
 };
 
 /** The badge on a frame of size 1: center and radius. */
@@ -78,10 +79,10 @@ export class BadgeMover {
       }
       const saved = this.editor.state().stencilBadge;
       return saved && saved.stencilId === this.host.stencil()?.id
-        ? { x: saved.x, y: saved.y }
+        ? {x: saved.x, y: saved.y}
         : undefined;
     },
-    { equal: samePosition },
+    {equal: samePosition},
   );
   private drag: Drag | null = null;
 
@@ -128,12 +129,12 @@ export class BadgeMover {
     if (!this.movable() || !isRoundBadge(config)) {
       return null;
     }
-    const { x, y, r, gapWidth } = bubblePlacement(
+    const {x, y, r, gapWidth} = bubblePlacement(
       frameGeometry(1, config),
       config.badge,
       solidRingColor(config.ring),
     );
-    return { x, y, r, outer: r + gapWidth };
+    return {x, y, r, outer: r + gapWidth};
   }
 
   select(): void {
@@ -159,13 +160,13 @@ export class BadgeMover {
   reset(): void {
     const state = this.editor.state();
     if (this.editor.tab() === 'custom') {
-      const { badgePosition, ...custom } = state.custom;
+      const {badgePosition, ...custom} = state.custom;
       if (badgePosition) {
-        this.editor.update({ custom });
+        this.editor.update({custom});
       }
       return;
     }
-    const { stencilBadge, ...rest } = state;
+    const {stencilBadge, ...rest} = state;
     if (stencilBadge?.stencilId === this.host.stencil()?.id) {
       this.editor.replaceState(rest);
     }
@@ -185,7 +186,7 @@ export class BadgeMover {
     }
     this.select();
     // as stored (four decimals), so a tap that wobbles and comes back changes nothing
-    this.drag = { from: pointer, start: stored(badge) };
+    this.drag = {from: pointer, start: stored(badge)};
   }
 
   /** The pointer moved: the badge follows within the limits; returns where it is shown. */
@@ -196,8 +197,8 @@ export class BadgeMover {
     }
     // the grab point stays under the pointer, so the badge does not jump to it
     const at = this.place(
-      { x: d.start.x + pointer.x - d.from.x, y: d.start.y + pointer.y - d.from.y },
-      { snap: true },
+      {x: d.start.x + pointer.x - d.from.x, y: d.start.y + pointer.y - d.from.y},
+      {snap: true},
     );
     this.draft.set(at);
     return at;
@@ -247,7 +248,7 @@ export class BadgeMover {
     event.preventDefault();
     const step = event.shiftKey ? KEY_STEP_LARGE : KEY_STEP;
     const from = stored(badge);
-    const at = this.place({ x: from.x + move.x * step, y: from.y + move.y * step }, { from });
+    const at = this.place({x: from.x + move.x * step, y: from.y + move.y * step}, {from});
     if (!samePosition(at, from)) {
       this.save(at);
     }
@@ -264,15 +265,15 @@ export class BadgeMover {
   private save(at: BadgePosition): void {
     const stencil = this.host.stencil();
     if (this.editor.tab() === 'custom') {
-      this.editor.patch({ badgePosition: at });
+      this.editor.patch({badgePosition: at});
     } else if (stencil) {
-      this.editor.update({ stencilBadge: { stencilId: stencil.id, ...at } });
+      this.editor.update({stencilBadge: {stencilId: stencil.id, ...at}});
     }
   }
 }
 
 function stored(p: BadgePosition): BadgePosition {
-  return { x: round(p.x, 4), y: round(p.y, 4) };
+  return {x: round(p.x, 4), y: round(p.y, 4)};
 }
 
 function samePosition(a: BadgePosition | undefined, b: BadgePosition | undefined): boolean {

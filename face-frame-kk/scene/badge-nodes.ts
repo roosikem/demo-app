@@ -1,9 +1,8 @@
-import Konva from './konva';
-import { Circle, KonvaText, Line, Path, Star } from './konva';
-import { BUBBLE_LAYOUT, bubblePlacement, solidRingColor } from '../layout/bubble-layout';
-import { Badge, BadgeIcon, BubbleBadge, DiagonalBadge, FrameConfig } from '../models/frame.model';
-import { FrameGeometry, konvaRotation } from '../layout/frame-geometry';
-import { DEFAULT_FONT, middleOffsetY, textWidth } from '../layout/text-metrics';
+import Konva, {Circle, KonvaText, Line, Path, Star} from './konva';
+import {BUBBLE_LAYOUT, bubblePlacement, solidRingColor} from '../layout/bubble-layout';
+import {FrameGeometry, konvaRotation} from '../layout/frame-geometry';
+import {DEFAULT_FONT, middleOffsetY, textWidth} from '../layout/text-metrics';
+import {Badge, BadgeIcon, BubbleBadge, DiagonalBadge, FrameConfig} from '../models/frame.model';
 
 // The badge as Konva nodes; its proportions are in layout/bubble-layout.ts.
 
@@ -21,13 +20,13 @@ function bubbleNode(
   gapColor: string,
   ringColor: string | null,
 ): Konva.Group {
-  const { style, x, y, r, gapWidth } = bubblePlacement(g, b, ringColor);
+  const {style, x, y, r, gapWidth} = bubblePlacement(g, b, ringColor);
   const layout = BUBBLE_LAYOUT[style];
-  const group = new Konva.Group({ listening: false });
+  const group = new Konva.Group({listening: false});
   if (gapWidth > 0) {
-    group.add(new Circle({ x, y, radius: r + gapWidth, fill: gapColor }));
+    group.add(new Circle({x, y, radius: r + gapWidth, fill: gapColor}));
   }
-  group.add(new Circle({ x, y, radius: r, fill: b.color }));
+  group.add(new Circle({x, y, radius: r, fill: b.color}));
   if (style === 'joined' && g.inner < g.outer) {
     group.add(joinsNode(g, x, y, r, b.color));
   }
@@ -111,37 +110,37 @@ function joinsNode(
 }
 
 function diagonalNode(g: FrameGeometry, b: DiagonalBadge): Konva.Group {
-  const { center: c, outer: R } = g;
+  const {center: c, outer} = g;
   const s = b.scale ?? 1;
   // default position + growth, so the default size gives exactly the original coordinates
   const grow = s - 1;
   // the band is cut by the circle on purpose
   const group = new Konva.Group({
     listening: false,
-    clipFunc: (ctx) => ctx.arc(c, c, R, 0, Math.PI * 2),
+    clipFunc: ctx => ctx.arc(c, c, outer, 0, Math.PI * 2),
   });
   group.add(
     new Line({
       points: [
-        c + R * 0.42 - R * 0.63 * grow,
-        c - R * 1.05,
-        c + R * 1.05,
-        c - R * 1.05,
-        c + R * 1.05,
-        c + R * 1.05,
-        c - R * 0.02 - R * 1.07 * grow,
-        c + R * 1.05,
+        c + outer * 0.42 - outer * 0.63 * grow,
+        c - outer * 1.05,
+        c + outer * 1.05,
+        c - outer * 1.05,
+        c + outer * 1.05,
+        c + outer * 1.05,
+        c - outer * 0.02 - outer * 1.07 * grow,
+        c + outer * 1.05,
       ],
       closed: true,
       fill: b.color,
     }),
   );
-  const x = c + R * 0.62 - R * 0.43 * grow;
-  const titleSize = R * 0.3 * s;
+  const x = c + outer * 0.62 - outer * 0.43 * grow;
+  const titleSize = outer * 0.3 * s;
   const titleFont = `800 ${titleSize}px ${DEFAULT_FONT}`;
   const letters = Array.from(b.title);
   const colors = b.titleColors?.length ? b.titleColors : [b.textColor];
-  const widths = letters.map((l) => textWidth(l, titleFont));
+  const widths = letters.map(l => textWidth(l, titleFont));
   let cursor = x - widths.reduce((sum, w) => sum + w, 0) / 2;
   letters.forEach((letter, i) => {
     group.add(
@@ -149,7 +148,7 @@ function diagonalNode(g: FrameGeometry, b: DiagonalBadge): Konva.Group {
         letter,
         colors[i % colors.length],
         cursor + widths[i] / 2,
-        c + R * 0.12,
+        c + outer * 0.12,
         titleSize,
         800,
       ),
@@ -160,9 +159,9 @@ function diagonalNode(g: FrameGeometry, b: DiagonalBadge): Konva.Group {
   group.add(
     ...lineNodes(b.lines, b.textColor, {
       x,
-      y: c + R * 0.5,
-      maxWidth: Math.min(R * 0.42 * s, 2 * (c + R * 0.86 - x)),
-      size: R * 0.11 * s,
+      y: c + outer * 0.5,
+      maxWidth: Math.min(outer * 0.42 * s, 2 * (c + outer * 0.86 - x)),
+      size: outer * 0.11 * s,
       weight: 700,
     }),
   );
@@ -173,9 +172,9 @@ function diagonalNode(g: FrameGeometry, b: DiagonalBadge): Konva.Group {
 function lineNodes(
   lines: readonly string[],
   color: string,
-  box: { x: number; y: number; maxWidth: number; size: number; weight: number },
+  box: {x: number; y: number; maxWidth: number; size: number; weight: number},
 ): KonvaText[] {
-  const visible = lines.map((l) => l.trim()).filter(Boolean);
+  const visible = lines.map(l => l.trim()).filter(Boolean);
   const lineHeight = box.size * LINE_HEIGHT;
   const top = box.y - ((visible.length - 1) * lineHeight) / 2;
   return visible.map((line, i) => {
@@ -257,7 +256,7 @@ function iconNode(icon: BadgeIcon, x: number, y: number, s: number, color: strin
         },
       });
     case 'none':
-      return new Konva.Shape({ visible: false });
+      return new Konva.Shape({visible: false});
   }
 }
 

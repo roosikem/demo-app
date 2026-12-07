@@ -1,5 +1,5 @@
-import { BubbleBadge, BubbleStyle, FrameConfig } from '../models/frame.model';
-import { FrameGeometry, konvaRotation } from './frame-geometry';
+import {FrameGeometry, konvaRotation} from './frame-geometry';
+import {BubbleBadge, BubbleStyle, FrameConfig} from '../models/frame.model';
 
 // Size and place of the round badge. Sizes are fractions of the frame or of the badge, the same as in the Canvas 2D
 // version, so a saved design looks the same. The drawing and the move rules both use it.
@@ -88,8 +88,8 @@ export function bubblePlacement(
     const onEdge =
       Math.abs(Math.hypot(x - g.center, y - g.center) - distance) <= g.outer * ON_EDGE_TOLERANCE;
     return onEdge || style === 'floating'
-      ? { style, x, y, r, gapWidth }
-      : { style: 'floating', x, y, r, gapWidth: g.outer * BUBBLE_LAYOUT.floating.gap };
+      ? {style, x, y, r, gapWidth}
+      : {style: 'floating', x, y, r, gapWidth: g.outer * BUBBLE_LAYOUT.floating.gap};
   }
   const a = (konvaRotation(b.angle) * Math.PI) / 180;
   return {

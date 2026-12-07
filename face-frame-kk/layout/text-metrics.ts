@@ -1,5 +1,5 @@
-import { ArcText, Decoration } from '../models/frame.model';
-import { FrameGeometry } from './frame-geometry';
+import {FrameGeometry} from './frame-geometry';
+import {ArcText, Decoration} from '../models/frame.model';
 
 // Measuring the texts on the ring: the largest font that fits a text into its maxSpan, and how many degrees it then
 // covers. The drawing (scene/ring-texts.ts) and the move rules (badge and text placement) both use it.

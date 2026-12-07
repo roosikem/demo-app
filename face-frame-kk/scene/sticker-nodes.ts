@@ -1,7 +1,6 @@
-import Konva from './konva';
-import { KonvaImage, KonvaText } from './konva';
-import { Sticker } from '../stickers/sticker.model';
-import { middleOffsetY } from '../layout/text-metrics';
+import Konva, {KonvaImage, KonvaText} from './konva';
+import {middleOffsetY} from '../layout/text-metrics';
+import {Sticker} from '../stickers/sticker.model';
 
 // Stickers as Konva nodes, on a frame of `size` px. An image sticker whose image has not arrived is left out.
 
@@ -15,7 +14,7 @@ export function stickerNode(
   images: ReadonlyMap<string, HTMLImageElement>,
 ): Konva.Shape | null {
   const box = s.size * size * GLYPH_RATIO;
-  const place = { x: s.x * size, y: s.y * size, rotation: s.rotation, listening: false };
+  const place = {x: s.x * size, y: s.y * size, rotation: s.rotation, listening: false};
   if (s.image === undefined) {
     const fontSize = Math.round(box);
     const node = new KonvaText({
@@ -25,7 +24,7 @@ export function stickerNode(
       fontSize,
       lineHeight: 1,
     });
-    node.offset({ x: node.width() / 2, y: middleOffsetY(`${fontSize}px ${EMOJI_FONT}`, fontSize) });
+    node.offset({x: node.width() / 2, y: middleOffsetY(`${fontSize}px ${EMOJI_FONT}`, fontSize)});
     return node;
   }
   const image = images.get(s.image);

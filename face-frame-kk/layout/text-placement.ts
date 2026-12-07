@@ -1,15 +1,15 @@
-import { FrameConfig } from '../models/frame.model';
-import { frameGeometry } from './frame-geometry';
-import { fitText } from './text-metrics';
+import {frameGeometry} from './frame-geometry';
 import {
-  AngleRange,
-  EPSILON,
-  RING_MARGIN_DEGREES,
   angleInRange,
+  AngleRange,
   constrainAngle,
+  EPSILON,
   gapAround,
   readableDirection,
+  RING_MARGIN_DEGREES,
 } from './ring-gaps';
+import {fitText} from './text-metrics';
+import {FrameConfig} from '../models/frame.model';
 
 // Texts on the ring can be moved along it. Two texts never overlap: a moved text keeps a small gap to the others.
 // Angles are degrees, 0 = top, clockwise, like everywhere in the frame model.
@@ -20,7 +20,7 @@ const MEASURE_SIZE = 1000;
 /** Half the angle each text covers as drawn; 0 for an empty text. */
 export function halfSpans(config: FrameConfig): number[] {
   const g = frameGeometry(MEASURE_SIZE, config);
-  return config.texts.map((t) => (fitText(g, t)?.span ?? 0) / 2);
+  return config.texts.map(t => (fitText(g, t)?.span ?? 0) / 2);
 }
 
 /** Free angles for the center of text `index`, or null when the other texts leave no room for it. */
@@ -30,7 +30,7 @@ export function freeTextRange(config: FrameConfig, index: number): AngleRange | 
   config.texts.forEach((t, i) => {
     if (i !== index && halves[i] > 0) {
       const reach = halves[i] + halves[index] + RING_MARGIN_DEGREES;
-      blocked.push({ min: t.center - reach, max: t.center + reach });
+      blocked.push({min: t.center - reach, max: t.center + reach});
     }
   });
   return gapAround(blocked, config.texts[index].center);
@@ -57,7 +57,7 @@ export function withTextAt(config: FrameConfig, index: number, center: number): 
   return {
     ...config,
     texts: config.texts.map((t, i) =>
-      i === index ? { ...t, center, direction: readableDirection(center) } : t,
+      i === index ? {...t, center, direction: readableDirection(center)} : t,
     ),
   };
 }

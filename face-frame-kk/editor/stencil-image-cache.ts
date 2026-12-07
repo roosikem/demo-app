@@ -1,7 +1,8 @@
-import { signal } from '@angular/core';
-import { FaceFrameError } from '../config/face-frame-options';
-import { FrameConfig } from '../models/frame.model';
-import { loadStencilImage } from '../stencils/stencil-images';
+import {signal} from '@angular/core';
+
+import {FaceFrameError} from '../config/face-frame-options';
+import {FrameConfig} from '../models/frame.model';
+import {loadStencilImage} from '../stencils/stencil-images';
 
 // The images of image stencils, for the preview and the thumbnails. Each image is loaded once; reading imageFor()
 // in a computed or effect runs it again when the image has arrived.
@@ -32,10 +33,10 @@ export class StencilImageCache {
     }
     this.requested.add(url);
     loadStencilImage(url).then(
-      (img) => this.images.update((images) => new Map(images).set(url, img)),
-      (cause) => {
+      img => this.images.update(images => new Map(images).set(url, img)),
+      cause => {
         this.requested.delete(url);
-        this.reportError({ key: 'STENCIL_LOAD_FAILED', cause });
+        this.reportError({key: 'STENCIL_LOAD_FAILED', cause});
       },
     );
   }

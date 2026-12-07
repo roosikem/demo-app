@@ -1,10 +1,10 @@
-import { MAX_STICKERS, Sticker, StickerGeometry, clampSticker } from './sticker.model';
+import {clampSticker, MAX_STICKERS, Sticker, StickerGeometry} from './sticker.model';
 
 /** Every change to the stickers goes through a command: one user action, one state change. */
 export type StickerCommand =
-  | { readonly type: 'add'; readonly sticker: Sticker }
-  | { readonly type: 'update'; readonly id: string; readonly changes: Partial<StickerGeometry> }
-  | { readonly type: 'remove'; readonly id: string };
+  | {readonly type: 'add'; readonly sticker: Sticker}
+  | {readonly type: 'update'; readonly id: string; readonly changes: Partial<StickerGeometry>}
+  | {readonly type: 'remove'; readonly id: string};
 
 export function applyStickerCommand(
   stickers: readonly Sticker[],
@@ -12,15 +12,15 @@ export function applyStickerCommand(
 ): readonly Sticker[] {
   switch (command.type) {
     case 'add':
-      return stickers.length < MAX_STICKERS && !stickers.some((s) => s.id === command.sticker.id)
+      return stickers.length < MAX_STICKERS && !stickers.some(s => s.id === command.sticker.id)
         ? [...stickers, clampSticker(command.sticker)]
         : stickers;
     case 'update':
-      return stickers.map((s) =>
-        s.id === command.id ? clampSticker({ ...s, ...command.changes }) : s,
+      return stickers.map(s =>
+        s.id === command.id ? clampSticker({...s, ...command.changes}) : s,
       );
     case 'remove':
-      return stickers.filter((s) => s.id !== command.id);
+      return stickers.filter(s => s.id !== command.id);
     default:
       return unknownCommand(command);
   }
@@ -39,24 +39,24 @@ export function stickerKeyCommand(sticker: Sticker, event: KeyboardEvent): Stick
   if (event.ctrlKey || event.metaKey || event.altKey) {
     return null;
   }
-  const { id, x, y, size, rotation } = sticker;
+  const {id, x, y, size, rotation} = sticker;
   if (event.key === 'Delete' || event.key === 'Backspace') {
-    return { type: 'remove', id };
+    return {type: 'remove', id};
   }
   const step = event.shiftKey ? MOVE_STEP_LARGE : MOVE_STEP;
   const changes: Record<string, Partial<StickerGeometry>> = {
-    ArrowLeft: { x: x - step },
-    ArrowRight: { x: x + step },
-    ArrowUp: { y: y - step },
-    ArrowDown: { y: y + step },
-    '+': { size: size * SCALE_STEP },
-    '=': { size: size * SCALE_STEP },
-    '-': { size: size / SCALE_STEP },
-    r: { rotation: rotation + ROTATE_STEP },
-    R: { rotation: rotation - ROTATE_STEP },
+    "ArrowLeft": {x: x - step},
+    "ArrowRight": {x: x + step},
+    "ArrowUp": {y: y - step},
+    "ArrowDown": {y: y + step},
+    '+': {size: size * SCALE_STEP},
+    '=': {size: size * SCALE_STEP},
+    '-': {size: size / SCALE_STEP},
+    "r": {rotation: rotation + ROTATE_STEP},
+    "R": {rotation: rotation - ROTATE_STEP},
   };
   const change = changes[event.key];
-  return change ? { type: 'update', id, changes: change } : null;
+  return change ? {type: 'update', id, changes: change} : null;
 }
 
 function unknownCommand(command: never): never {

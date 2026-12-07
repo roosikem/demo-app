@@ -1,28 +1,30 @@
-import { computed, effect, signal, untracked } from '@angular/core';
-import { loadStencilImage } from '../stencils/stencil-images';
+import {computed, effect, signal, untracked} from '@angular/core';
+
+import {EditorContext} from './editor-context';
+import {ServerSources} from './server-sources';
+import {loadStencilImage} from '../stencils/stencil-images';
 import {
-  StickerCommand,
   applyStickerCommand,
+  StickerCommand,
   stickerKeyCommand,
 } from '../stickers/sticker-commands';
 import {
+  createSticker,
   MAX_STICKERS,
-  NO_STICKERS,
+  newStickerId,
   NO_STICKER_IMAGES,
+  NO_STICKERS,
+  sameGeometry,
+  sameStickers,
   Sticker,
   StickerContent,
   StickerImage,
-  createSticker,
-  newStickerId,
-  sameGeometry,
-  sameStickers,
 } from '../stickers/sticker.model';
-import { EditorContext } from './editor-context';
-import { ServerSources } from './server-sources';
 
 // Stickers on the photo (options.features.stickers): adding and removing them, which one is selected, the drag
-// preview, the keys, and loading the images of image stickers. The preview's Konva layer reports drags here. Stickers belong to the customized circle: while a premade stencil
-// is applied they are hidden and left out of the image, but stay saved and come back with the customized circle.
+// preview, the keys, and loading the images of image stickers. The preview's Konva layer reports drags here.
+// Stickers belong to the customized circle: while a premade stencil is applied they are hidden and left out of the
+// image, but stay saved and come back with the customized circle.
 
 export class StickerLayer {
   readonly max = MAX_STICKERS;
@@ -39,9 +41,9 @@ export class StickerLayer {
         return saved;
       }
       const offered = this.sources.stickerImages();
-      return saved.filter((s) => s.image === undefined || offered.some((i) => i.id === s.image));
+      return saved.filter(s => s.image === undefined || offered.some(i => i.id === s.image));
     },
-    { equal: sameStickers },
+    {equal: sameStickers},
   );
   /** image stickers offered next to the emojis */
   readonly images = computed(() =>
@@ -50,10 +52,10 @@ export class StickerLayer {
   readonly loadedImages = signal<ReadonlyMap<string, HTMLImageElement>>(new Map());
   /** the image stickers used in the design */
   readonly imagesInUse = computed(
-    () => this.images().filter((image) => this.list().some((s) => s.image === image.id)),
-    { equal: (a, b) => a.length === b.length && a.every((image, i) => image === b[i]) },
+    () => this.images().filter(image => this.list().some(s => s.image === image.id)),
+    {equal: (a, b) => a.length === b.length && a.every((image, i) => image === b[i])},
   );
-  readonly selected = computed(() => this.list().find((s) => s.id === this.selectedId()) ?? null);
+  readonly selected = computed(() => this.list().find(s => s.id === this.selectedId()) ?? null);
   /** the dragged sticker, before it is saved */
   readonly draft = signal<Sticker | null>(null);
   /** text for screen readers: what just happened, or which sticker is selected */
@@ -102,7 +104,7 @@ export class StickerLayer {
       return;
     }
     const sticker = createSticker(newStickerId(stickers), content, stickers);
-    this.apply({ type: 'add', sticker });
+    this.apply({type: 'add', sticker});
     this.select(sticker.id);
     if (this.list().length >= MAX_STICKERS) {
       this.announcement.set(this.limitText());
@@ -128,8 +130,8 @@ export class StickerLayer {
   }
 
   remove(id: string): void {
-    const index = this.list().findIndex((s) => s.id === id);
-    this.apply({ type: 'remove', id });
+    const index = this.list().findIndex(s => s.id === id);
+    this.apply({type: 'remove', id});
     if (this.selectedId() === id) {
       this.deselect();
     }
@@ -149,7 +151,7 @@ export class StickerLayer {
   }
 
   image(id: string | undefined): StickerImage | undefined {
-    return id === undefined ? undefined : this.images().find((i) => i.id === id);
+    return id === undefined ? undefined : this.images().find(i => i.id === id);
   }
 
   limitText(): string {
@@ -171,10 +173,10 @@ export class StickerLayer {
   /** The gesture ended: saved once, if the sticker changed. */
   commit(result: Sticker): void {
     this.draft.set(null);
-    const before = this.list().find((s) => s.id === result.id);
+    const before = this.list().find(s => s.id === result.id);
     if (before && !sameGeometry(before, result)) {
-      const { x, y, size, rotation } = result;
-      this.apply({ type: 'update', id: result.id, changes: { x, y, size, rotation } });
+      const {x, y, size, rotation} = result;
+      this.apply({type: 'update', id: result.id, changes: {x, y, size, rotation}});
     }
   }
 
@@ -205,14 +207,14 @@ export class StickerLayer {
   /** Loads the images an export needs; works also before stencils.json has loaded. */
   async imagesForExport(): Promise<ReadonlyMap<string, HTMLImageElement>> {
     const stickers = this.list();
-    if (!stickers.some((s) => s.image !== undefined)) {
+    if (!stickers.some(s => s.image !== undefined)) {
       return new Map();
     }
     const offered = await this.sources.stickerImagesWhenLoaded();
     const loaded = await Promise.all(
       offered
-        .filter((image) => stickers.some((s) => s.image === image.id))
-        .map((image) =>
+        .filter(image => stickers.some(s => s.image === image.id))
+        .map(image =>
           loadStencilImage(image.url).then(
             (img): [string, HTMLImageElement] => [image.id, img],
             () => null,
@@ -224,11 +226,11 @@ export class StickerLayer {
 
   private loadImage(image: StickerImage): void {
     loadStencilImage(image.url).then(
-      (img) => this.loadedImages.update((loaded) => new Map(loaded).set(image.id, img)),
-      (cause) => {
+      img => this.loadedImages.update(loaded => new Map(loaded).set(image.id, img)),
+      cause => {
         // not drawn; tried again with the next change of the stickers
         this.requestedImages.delete(image.id);
-        this.editor.reportError({ key: 'STENCIL_LOAD_FAILED', cause });
+        this.editor.reportError({key: 'STENCIL_LOAD_FAILED', cause});
       },
     );
   }
@@ -241,7 +243,7 @@ export class StickerLayer {
     const before = this.list();
     const after = applyStickerCommand(before, command);
     if (!sameStickers(before, after)) {
-      this.editor.update({ stickers: after });
+      this.editor.update({stickers: after});
     }
   }
 }

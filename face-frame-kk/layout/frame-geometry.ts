@@ -1,4 +1,4 @@
-import { FrameConfig } from '../models/frame.model';
+import {FrameConfig} from '../models/frame.model';
 
 // Radii of a frame on a square of `size` px. Saved designs store fractions, so these rules must stay the same as
 // in the Canvas 2D version: a design looks the same in both.

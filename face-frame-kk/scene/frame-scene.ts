@@ -1,11 +1,10 @@
-import Konva from './konva';
-import { Arc, Circle, KonvaImage, Rect } from './konva';
-import { FrameConfig, PhotoTransform, RingLayer } from '../models/frame.model';
-import { Sticker } from '../stickers/sticker.model';
-import { FrameGeometry, frameGeometry, konvaRotation } from '../layout/frame-geometry';
-import { badgeNode } from './badge-nodes';
-import { decorationNode, ringTextNode } from './ring-texts';
-import { stickerNode } from './sticker-nodes';
+import {badgeNode} from './badge-nodes';
+import Konva, {Arc, Circle, KonvaImage, Rect} from './konva';
+import {decorationNode, ringTextNode} from './ring-texts';
+import {stickerNode} from './sticker-nodes';
+import {FrameGeometry, frameGeometry, konvaRotation} from '../layout/frame-geometry';
+import {FrameConfig, PhotoTransform, RingLayer} from '../models/frame.model';
+import {Sticker} from '../stickers/sticker.model';
 
 // One frame as Konva nodes: photo, ring, stencil image, symbols, badge, texts, stickers. The preview and the export
 // both draw with it, so the downloaded image is what the user saw. A part is built again only when its own input
@@ -33,31 +32,31 @@ const SEGMENT_OVERLAP = 0.25;
 export class FrameScene {
   readonly layer = new Konva.Layer();
   /** the photo; the editor makes it draggable */
-  readonly photoNode = new KonvaImage({ image: undefined });
+  readonly photoNode = new KonvaImage({image: undefined});
 
-  private readonly background = new Rect({ listening: false });
-  private readonly photoFill = new Circle({ listening: false });
+  private readonly background = new Rect({listening: false});
+  private readonly photoFill = new Circle({listening: false});
   private readonly photoGroup = new Konva.Group();
-  private readonly ring = new Konva.Group({ listening: false });
-  private readonly stencil = new KonvaImage({ image: undefined, listening: false });
-  private readonly decorations = new Konva.Group({ listening: false });
-  private readonly badge = new Konva.Group({ listening: false });
-  private readonly texts = new Konva.Group({ listening: false });
+  private readonly ring = new Konva.Group({listening: false});
+  private readonly stencil = new KonvaImage({image: undefined, listening: false});
+  private readonly decorations = new Konva.Group({listening: false});
+  private readonly badge = new Konva.Group({listening: false});
+  private readonly texts = new Konva.Group({listening: false});
   /** clipped to the round frame, like the photo */
-  private readonly stickers = new Konva.Group({ listening: false });
+  private readonly stickers = new Konva.Group({listening: false});
   private geometry: FrameGeometry | null = null;
   /** what each part was last built from; a part with the same inputs is kept */
   private readonly builtFrom = new Map<Konva.Group, readonly unknown[]>();
 
   constructor(private readonly size: number) {
-    this.photoGroup.clipFunc((ctx) => {
+    this.photoGroup.clipFunc(ctx => {
       const g = this.geometry;
       if (g) {
         ctx.arc(g.center, g.center, g.photo, 0, Math.PI * 2);
       }
     });
     this.photoGroup.add(this.photoFill, this.photoNode);
-    this.stickers.clipFunc((ctx) => {
+    this.stickers.clipFunc(ctx => {
       const g = this.geometry;
       if (g) {
         ctx.arc(g.center, g.center, g.outer, 0, Math.PI * 2);
@@ -95,7 +94,7 @@ export class FrameScene {
     this.placePhoto(g, content.photo, content.transform);
     this.photoGroup.visible(!content.frameOnly);
 
-    const { config } = content;
+    const {config} = content;
     const shape = [g.outer, g.inner, content.revision ?? 0];
     this.rebuild(this.ring, [config.ring, ...shape], () =>
       config.ring ? ringNodes(g, config.ring) : [],
@@ -109,19 +108,19 @@ export class FrameScene {
     });
 
     this.rebuild(this.decorations, [config.decorations, ...shape], () =>
-      (config.decorations ?? []).map((d) => decorationNode(g, d)),
+      (config.decorations ?? []).map(d => decorationNode(g, d)),
     );
     this.rebuild(this.badge, [config.badge, config.ring, config.photoBackground, ...shape], () =>
       config.badge ? [badgeNode(g, config, config.badge)] : [],
     );
     this.rebuild(this.texts, [config.texts, ...shape], () =>
-      config.texts.map((t) => ringTextNode(g, t)).filter((n) => n !== null),
+      config.texts.map(t => ringTextNode(g, t)).filter(n => n !== null),
     );
     const images = content.stickerImages ?? NO_IMAGES;
     this.rebuild(this.stickers, [content.stickers, images, content.revision ?? 0], () =>
       (content.stickers ?? [])
-        .map((s) => stickerNode(s, this.size, images))
-        .filter((n) => n !== null),
+        .map(s => stickerNode(s, this.size, images))
+        .filter(n => n !== null),
     );
     return g;
   }
@@ -144,27 +143,27 @@ export class FrameScene {
   offsetsAt(x: number, y: number): Pick<PhotoTransform, 'offsetX' | 'offsetY'> {
     const g = this.geometry;
     if (!g) {
-      return { offsetX: 0, offsetY: 0 };
+      return {offsetX: 0, offsetY: 0};
     }
     const diameter = g.photo * 2;
-    return { offsetX: (x - g.center) / diameter, offsetY: (y - g.center) / diameter };
+    return {offsetX: (x - g.center) / diameter, offsetY: (y - g.center) / diameter};
   }
 
   /** Node position of the photo center for a photo transform. */
-  positionOf(p: Pick<PhotoTransform, 'offsetX' | 'offsetY'>): { x: number; y: number } {
+  positionOf(p: Pick<PhotoTransform, 'offsetX' | 'offsetY'>): {x: number; y: number} {
     const g = this.geometry;
     if (!g) {
-      return { x: this.size / 2, y: this.size / 2 };
+      return {x: this.size / 2, y: this.size / 2};
     }
     const diameter = g.photo * 2;
-    return { x: g.center + p.offsetX * diameter, y: g.center + p.offsetY * diameter };
+    return {x: g.center + p.offsetX * diameter, y: g.center + p.offsetY * diameter};
   }
 
   private placePhoto(g: FrameGeometry, image: HTMLImageElement | null, p: PhotoTransform): void {
     const width = image?.naturalWidth ?? 0;
     const height = image?.naturalHeight ?? 0;
     if (!image || width === 0 || height === 0) {
-      this.photoNode.setAttrs({ image: undefined, visible: false });
+      this.photoNode.setAttrs({image: undefined, visible: false});
       return;
     }
     const diameter = g.photo * 2;
@@ -200,7 +199,7 @@ function ringNodes(g: FrameGeometry, ring: RingLayer): Konva.Shape[] {
   const nodes: Konva.Shape[] = [];
   switch (ring.fill.type) {
     case 'solid':
-      nodes.push(new Arc({ ...band, angle: sweep, fill: ring.fill.color }));
+      nodes.push(new Arc({...band, angle: sweep, fill: ring.fill.color}));
       break;
     case 'segments': {
       const step = sweep / ring.fill.colors.length;
@@ -260,7 +259,7 @@ function conicRing(
   // a full ring repeats the first color, so there is no seam at the start
   const stops = span >= 1 ? colors.concat(colors.slice(0, 1)) : colors;
   return new Konva.Shape({
-    sceneFunc: (ctx) => {
+    sceneFunc: ctx => {
       // Konva's wrapper has no conic gradient; its underlying 2D context (private API, Konva pinned to 10.11.0)
       const native = ctx._context;
       const gradient = native.createConicGradient(from, g.center, g.center);

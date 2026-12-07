@@ -5,7 +5,7 @@
       type="button"
       role="radio"
       class="cp-swatch"
-      [style.background]="c"
+      [appFfStyle]="{'background': c}"
       [attr.aria-checked]="value() === c"
       [attr.aria-label]="colorName(c)"
       [title]="colorName(c)"
@@ -15,9 +15,9 @@
   <button
     type="button"
     class="cp-swatch cp-custom"
-    [class.cp-active]="isCustom()"
-    [style.--cp-current]="value()"
     aria-haspopup="dialog"
+    [class.cp-active]="isCustom()"
+    [appFfStyle]="{'--cp-current': value()}"
     [attr.aria-expanded]="open()"
     [attr.aria-label]="customLabel()"
     [title]="customLabel()"
@@ -30,14 +30,14 @@
 @if (open()) {
   <div class="cp-panel" role="dialog" [attr.aria-label]="customLabel()">
     <div
+      #area
       class="cp-area"
       role="slider"
       tabindex="0"
-      #area
-      [style.background-color]="hueColor()"
-      [attr.aria-label]="areaLabel()"
       aria-valuemin="0"
       aria-valuemax="100"
+      [appFfStyle]="{'background-color': hueColor()}"
+      [attr.aria-label]="areaLabel()"
       [attr.aria-valuenow]="saturationPercent()"
       [attr.aria-valuetext]="value()"
       (pointerdown)="onAreaDown($event, area)"
@@ -48,9 +48,7 @@
     >
       <span
         class="cp-thumb"
-        [style.left.%]="hsv().s * 100"
-        [style.top.%]="(1 - hsv().v) * 100"
-        [style.background]="value()"
+        [appFfStyle]="{'left': (hsv().s * 100) + '%', 'top': ((1 - hsv().v) * 100) + '%', 'background': value()}"
       ></span>
     </div>
     <input
@@ -64,7 +62,7 @@
       (input)="setHsv({ h: number($event) })"
     />
     <div class="cp-row">
-      <span class="cp-preview" [style.background]="value()"></span>
+      <span class="cp-preview" [appFfStyle]="{'background': value()}"></span>
       <input
         class="cp-hex"
         type="text"

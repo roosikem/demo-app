@@ -1,3 +1,6 @@
+import {FaceFrameOptions} from './face-frame-options';
+import {normalizeHex} from '../color-picker/color-utils';
+import {CustomFrameState, normalizeBadgeSize, RING_WIDTH} from '../layout/custom-frame';
 import {
   BadgeIcon,
   BadgePosition,
@@ -5,11 +8,8 @@ import {
   ExportFormat,
   PhotoTransform,
 } from '../models/frame.model';
-import { normalizeHex } from '../color-picker/color-utils';
-import { clamp, normalizeDegrees, round } from '../models/numbers';
-import { CustomFrameState, RING_WIDTH, normalizeBadgeSize } from '../layout/custom-frame';
-import { FaceFrameOptions } from './face-frame-options';
-import { Sticker, sanitizeStickers } from '../stickers/sticker.model';
+import {clamp, normalizeDegrees, round} from '../models/numbers';
+import {sanitizeStickers, Sticker} from '../stickers/sticker.model';
 
 // What the user designed (tab, stencil, customized circle, photo position, stickers). The app saves it and passes
 // it back; sanitizeFaceFrameState() checks a saved state before it is used.
@@ -62,7 +62,7 @@ export function sanitizeFaceFrameState(
     custom: sanitizeCustom(input.custom, o),
     stencilId: oneOf(
       input.stencilId,
-      o.stencils.map((s) => s.id),
+      o.stencils.map(s => s.id),
       defaults.stencilId,
     ),
     photo: sanitizePhoto(input.photo, o),
@@ -102,7 +102,7 @@ function sanitizeCustom(
     ringColor: color(c.ringColor, d.ringColor),
     paletteId: oneOf(
       c.paletteId,
-      o.palettes.map((p) => p.id),
+      o.palettes.map(p => p.id),
       d.paletteId,
     ),
     ringWidth: clamp(Number(c.ringWidth ?? d.ringWidth), RING_WIDTH.min, RING_WIDTH.max),
@@ -133,36 +133,35 @@ function textAngle<K extends 'topTextAngle' | 'bottomTextAngle'>(
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return {};
   }
-  return { [key]: normalizeDegrees(round(normalizeDegrees(value), 1)) } as Partial<
-    Record<K, number>
-  >;
+  const angle = normalizeDegrees(round(normalizeDegrees(value), 1));
+  return {[key]: angle} as Partial<Record<K, number>>;
 }
 
 /** The key is left out when there is no valid position. */
-function badgePosition(value: unknown): { badgePosition?: BadgePosition } {
+function badgePosition(value: unknown): {badgePosition?: BadgePosition} {
   const position = sanitizeBadgePosition(value);
-  return position ? { badgePosition: position } : {};
+  return position ? {badgePosition: position} : {};
 }
 
 /** The key is left out without stickers, so a state without the feature looks as before. */
-function stickers(value: unknown, o: FaceFrameOptions): { stickers?: readonly Sticker[] } {
+function stickers(value: unknown, o: FaceFrameOptions): {stickers?: readonly Sticker[]} {
   const list = sanitizeStickers(value, o.stickerEmojis);
-  return list.length ? { stickers: list } : {};
+  return list.length ? {stickers: list} : {};
 }
 
 /** Kept only for an existing stencil with a round badge. */
 function stencilBadge(
   value: unknown,
   o: FaceFrameOptions,
-): { stencilBadge?: StencilBadgePosition } {
+): {stencilBadge?: StencilBadgePosition} {
   if (!value || typeof value !== 'object') {
     return {};
   }
-  const { stencilId } = value as Partial<StencilBadgePosition>;
-  const stencil = o.stencils.find((s) => s.id === stencilId);
+  const {stencilId} = value as Partial<StencilBadgePosition>;
+  const stencil = o.stencils.find(s => s.id === stencilId);
   const position = sanitizeBadgePosition(value);
   return stencil?.config.badge?.shape === 'bubble' && position
-    ? { stencilBadge: { stencilId: stencil.id, ...position } }
+    ? {stencilBadge: {stencilId: stencil.id, ...position}}
     : {};
 }
 
@@ -171,11 +170,11 @@ export function sanitizeBadgePosition(value: unknown): BadgePosition | null {
   if (!value || typeof value !== 'object') {
     return null;
   }
-  const { x, y } = value as Partial<BadgePosition>;
+  const {x, y} = value as Partial<BadgePosition>;
   if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x + y)) {
     return null;
   }
-  return { x: round(clamp(x, 0, 1), 4), y: round(clamp(y, 0, 1), 4) };
+  return {x: round(clamp(x, 0, 1), 4), y: round(clamp(y, 0, 1), 4)};
 }
 
 function oneOf<T>(value: unknown, allowed: readonly T[], fallback: T): T {

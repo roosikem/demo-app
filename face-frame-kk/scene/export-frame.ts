@@ -1,6 +1,6 @@
+import {FrameScene, SceneContent} from './frame-scene';
 import Konva from './konva';
-import { DEFAULT_PHOTO, ExportFormat, FrameConfig } from '../models/frame.model';
-import { FrameScene, SceneContent } from './frame-scene';
+import {DEFAULT_PHOTO, ExportFormat, FrameConfig} from '../models/frame.model';
 
 // The framed photo (or the frame alone, as a stencil) as a file: drawn on its own stage at the export size,
 // with the same scene as the preview.
@@ -56,7 +56,7 @@ async function toBlob(
     stage.add(scene.layer);
     scene.render(content, background);
     // pixelRatio 1: the file has exactly `size` px, whatever the screen density
-    const blob = await stage.toBlob({ mimeType: format, quality: JPEG_QUALITY, pixelRatio: 1 });
+    const blob = await stage.toBlob({mimeType: format, quality: JPEG_QUALITY, pixelRatio: 1});
     if (!(blob instanceof Blob)) {
       throw new Error('Image export failed');
     }

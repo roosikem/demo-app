@@ -1,9 +1,10 @@
 // Downloads a small JSON file (stencils.json, face-frame-settings.json) with the app's HttpClient, so the app's
 // interceptors (e.g. auth or tenant headers) and the proxy apply as for every other request. The timeout covers the
 // whole download, so a stalled response cannot keep the editor waiting; the size is checked after the download (an
-// answer from the app's own server, bounded by that timeout) and a larger file is not used. The answer must come from the page's own origin, also after an interceptor or a redirect.
-import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse } from '@angular/common/http';
-import { TimeoutError, firstValueFrom, timeout } from 'rxjs';
+// answer from the app's own server, bounded by that timeout) and a larger file is not used. The answer must come from
+// the page's own origin, also after an interceptor or a redirect.
+import {HttpClient, HttpContext, HttpContextToken, HttpErrorResponse} from '@angular/common/http';
+import {firstValueFrom, timeout, TimeoutError} from 'rxjs';
 
 /**
  * Set on every request of the editor, so an app interceptor can recognise them, e.g. to skip its error toast: a
@@ -51,7 +52,8 @@ export async function getJson(
         .pipe(timeout(timeoutMs)),
     );
     body = response.body;
-    answeredBy = new URL(response.url || url, document.baseURI).href;
+    // an empty response URL falls back to the requested one too
+    answeredBy = new URL(response.url ? response.url : url, document.baseURI).href;
   } catch (e) {
     if (e instanceof HttpErrorResponse) {
       throw new JsonLoadError(
@@ -79,7 +81,7 @@ export async function getJson(
     if (length > MAX_JSON_BYTES) {
       throw new Error(`${what}: larger than ${MAX_JSON_BYTES} bytes`);
     }
-    return { data: body, url: answeredBy };
+    return {data: body, url: answeredBy};
   }
   if (typeof body !== 'string' || body === '') {
     throw new Error(`${what}: empty response`);
@@ -87,5 +89,5 @@ export async function getJson(
   if (body.length > MAX_JSON_BYTES) {
     throw new Error(`${what}: larger than ${MAX_JSON_BYTES} bytes`);
   }
-  return { data: JSON.parse(body) as unknown, url: answeredBy };
+  return {data: JSON.parse(body) as unknown, url: answeredBy};
 }
