@@ -9,9 +9,9 @@ import { getJson } from './json-http';
 // { "version": 1, "stencils": [{ "id": "img-star-ring", "file": "star-ring.png", "label": "Star ring",
 //   "category": "Artwork", "tags": [] }],
 //   "stickers": [{ "id": "heart", "file": "stickers/heart.png", "label": "Heart" }] }
-// or served from the database, with the row number as id: { "id": "12", "file": "12.png", ... }
+// or served from the database, with the row number as id: { "id": "12", "file": "image/12.png", ... } (stickers too)
 // Premade image stencils: PNG only, the text is part of the image, so no texts are added here. Stickers are
-// optional and always in the folder stickers/.
+// optional; the list an entry is in decides whether it is a stencil or a sticker, not its folder.
 
 export interface StencilManifest {
   readonly stencils: readonly Stencil[];
@@ -22,7 +22,6 @@ export const MAX_MANIFEST_ENTRIES = 200;
 export const MAX_MANIFEST_STICKERS = 100;
 // one optional subfolder, no "..", no absolute paths, URLs, queries or SVG
 const SAFE_FILE = /^[a-z0-9][\w-]*(\/[a-z0-9][\w-]*)?\.png$/i;
-const STICKER_FOLDER = 'stickers/';
 const MAX_STICKER_LABEL = 40;
 const MANIFEST_PATH = /\.json$/i;
 const LOAD_TIMEOUT_MS = 10000;
@@ -52,7 +51,7 @@ export function parseStencilManifest(data: unknown, manifestUrl: string): Stenci
 function parseStencils(list: readonly unknown[], base: URL): Stencil[] {
   const result: Stencil[] = [];
   for (const entry of list) {
-    if (!isEntry(entry) || entry.file.startsWith(STICKER_FOLDER)) {
+    if (!isEntry(entry)) {
       continue;
     }
     result.push({
@@ -75,13 +74,12 @@ function parseStencils(list: readonly unknown[], base: URL): Stencil[] {
   return result;
 }
 
-/** Only images from the stickers folder, each id once (the saved design refers to it). */
+/** The entries of the stickers list, each id once (the saved design refers to it). */
 function parseStickers(list: readonly unknown[], base: URL): StickerImage[] {
   const result: StickerImage[] = [];
   for (const entry of list) {
     if (
       isEntry(entry) &&
-      entry.file.startsWith(STICKER_FOLDER) &&
       SAFE_ID.test(entry.id) &&
       entry.label.trim() &&
       !result.some((s) => s.id === entry.id)
