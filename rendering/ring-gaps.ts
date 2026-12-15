@@ -1,4 +1,4 @@
-import { normalizeDegrees } from '../models/numbers';
+import {normalizeDegrees} from '../models/numbers';
 
 // Free places on the ring: things on the ring (texts, symbols, a badge) block an angle range each; a moving one is
 // kept inside the free gap it is in. Angles are degrees, 0 = top, clockwise.
@@ -18,7 +18,7 @@ export const EPSILON = 1e-9;
 export const RING_MARGIN_DEGREES = 2;
 /** a step next to an end, just beyond the tolerance */
 const BESIDE = 1e-6;
-const FULL_CIRCLE: AngleRange = { min: 0, max: 360 };
+const FULL_CIRCLE: AngleRange = {min: 0, max: 360};
 
 /** `wanted` kept inside the range, 0 .. 360: an angle inside comes back unchanged, one beyond goes to the nearer end. */
 export function constrainAngle(range: AngleRange, wanted: number): number {
@@ -47,11 +47,11 @@ export function gapAround(blocked: readonly AngleRange[], angle: number): AngleR
   if (!blocked.length) {
     return FULL_CIRCLE;
   }
-  if (blocked.some((part) => part.max - part.min >= 360)) {
+  if (blocked.some(part => part.max - part.min >= 360)) {
     return null;
   }
   const isBlocked = (a: number): boolean =>
-    blocked.some((part) => {
+    blocked.some(part => {
       const offset = clockwiseDistance(part.min, a);
       return offset > EPSILON && offset < part.max - part.min - EPSILON;
     });
@@ -73,9 +73,9 @@ export function gapAround(blocked: readonly AngleRange[], angle: number): AngleR
     }
     start = free[0];
   }
-  const clockwise = Math.min(...blocked.map((part) => clockwiseDistance(start, part.min)));
-  const counterClockwise = Math.min(...blocked.map((part) => clockwiseDistance(part.max, start)));
-  return { min: start - counterClockwise, max: start + clockwise };
+  const clockwise = Math.min(...blocked.map(part => clockwiseDistance(start, part.min)));
+  const counterClockwise = Math.min(...blocked.map(part => clockwiseDistance(part.max, start)));
+  return {min: start - counterClockwise, max: start + clockwise};
 }
 
 /** 0 .. 360 degrees clockwise from `from` to `to`; the same angle is 0, not 360. */

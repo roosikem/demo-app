@@ -1,8 +1,8 @@
-import { clamp, signedDegrees } from '../models/numbers';
-import { Point, angleFromTop, relativePoint } from '../models/pointer';
+import {clamp, signedDegrees} from '../models/numbers';
+import {angleFromTop, Point, relativePoint} from '../models/pointer';
 import {
-  AngleRange,
   angleInRange,
+  AngleRange,
   constrainAngle,
   readableDirection,
   storedAngle,
@@ -13,11 +13,11 @@ export interface TextGestureHost {
   /** the movable text at a point of the frame (0 .. 1), or null */
   textAt(p: Point): number | null;
   /** center of a movable text and its free range (0 .. 360 on a ring without other texts); null: not movable */
-  text(index: number): { readonly center: number; readonly range: AngleRange } | null;
+  text(index: number): {readonly center: number; readonly range: AngleRange} | null;
   selected(): number | null;
   select(index: number | null): void;
   /** the center shown during a drag, or null when no drag is running */
-  preview(draft: { readonly index: number; readonly center: number } | null): void;
+  preview(draft: {readonly index: number; readonly center: number} | null): void;
   commit(index: number, center: number): void;
 }
 
@@ -85,7 +85,7 @@ export class TextGestures {
     this.host.select(index);
     target.setPointerCapture(event.pointerId);
     event.preventDefault();
-    target.focus({ preventScroll: true });
+    target.focus({preventScroll: true});
     return true;
   }
 
@@ -104,7 +104,7 @@ export class TextGestures {
         g.range,
         g.range ? clamp(g.wanted, g.range.min, g.range.max) : g.wanted,
       );
-      this.host.preview({ index: g.index, center: g.shown });
+      this.host.preview({index: g.index, center: g.shown});
     }
     return true;
   }

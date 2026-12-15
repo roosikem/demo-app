@@ -1,16 +1,16 @@
-import { FrameConfig } from '../models/frame.model';
-import { signedDegrees } from '../models/numbers';
-import { Point, angleFromTop } from '../models/pointer';
-import { MEASURE_SIZE, arcTextSpan, geometry, textBand } from './frame-renderer';
+import {arcTextSpan, geometry, MEASURE_SIZE, textBand} from './frame-renderer';
 import {
-  AngleRange,
-  EPSILON,
-  RING_MARGIN_DEGREES,
   angleInRange,
+  AngleRange,
   constrainAngle,
+  EPSILON,
   gapAround,
   readableDirection,
+  RING_MARGIN_DEGREES,
 } from './ring-gaps';
+import {FrameConfig} from '../models/frame.model';
+import {signedDegrees} from '../models/numbers';
+import {angleFromTop, Point} from '../models/pointer';
 
 // Texts on the ring can be moved along it. Two texts never overlap: a moved text keeps a small gap to the others.
 // Angles are degrees, 0 = top, clockwise, like everywhere in the frame model.
@@ -29,7 +29,7 @@ export function freeTextRange(
   config.texts.forEach((t, i) => {
     if (i !== index && halves[i] > 0) {
       const reach = halves[i] + halves[index] + RING_MARGIN_DEGREES;
-      blocked.push({ min: t.center - reach, max: t.center + reach });
+      blocked.push({min: t.center - reach, max: t.center + reach});
     }
   });
   return gapAround(blocked, config.texts[index].center);
@@ -87,8 +87,8 @@ export function textArc(
   ctx: CanvasRenderingContext2D,
   config: FrameConfig,
   index: number,
-): { center: number; half: number } {
-  return { center: config.texts[index].center, half: halfSpans(ctx, config)[index] };
+): {center: number; half: number} {
+  return {center: config.texts[index].center, half: halfSpans(ctx, config)[index]};
 }
 
 /** The text moved to `center`, turned so it reads upright there. */
@@ -96,7 +96,7 @@ export function withTextAt(config: FrameConfig, index: number, center: number): 
   return {
     ...config,
     texts: config.texts.map((t, i) =>
-      i === index ? { ...t, center, direction: readableDirection(center) } : t,
+      i === index ? {...t, center, direction: readableDirection(center)} : t,
     ),
   };
 }
@@ -104,5 +104,5 @@ export function withTextAt(config: FrameConfig, index: number, center: number): 
 /** Half the angle each text covers as drawn; 0 for an empty text. */
 function halfSpans(ctx: CanvasRenderingContext2D, config: FrameConfig): number[] {
   const g = geometry(MEASURE_SIZE, config);
-  return config.texts.map((t) => arcTextSpan(ctx, g, t) / 2);
+  return config.texts.map(t => arcTextSpan(ctx, g, t) / 2);
 }

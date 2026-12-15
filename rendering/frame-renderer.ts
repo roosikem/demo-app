@@ -169,7 +169,7 @@ export function canvasToBlob(
 ): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Image export failed'))),
+      blob => (blob ? resolve(blob) : reject(new Error('Image export failed'))),
       format,
       quality,
     ),
@@ -304,7 +304,7 @@ function fitArcText(ctx: CanvasRenderingContext2D, g: Geometry, t: ArcText): Fit
   };
   const maxSpan = ((t.maxSpan ?? 150) * Math.PI) / 180;
   const fontSize = fitFontSize(widthAt, radius, maxSpan, band * 0.62);
-  return { chars, font: `${weight} ${fontSize}px ${family}`, fontSize, spacing, radius };
+  return {chars, font: `${weight} ${fontSize}px ${family}`, fontSize, spacing, radius};
 }
 
 /** Angle in degrees that a text on the ring covers when drawn (0 for an empty text). */
@@ -339,14 +339,14 @@ function drawArcText(ctx: CanvasRenderingContext2D, g: Geometry, t: ArcText): vo
   if (!fitted) {
     return;
   }
-  const { chars, fontSize, spacing, radius } = fitted;
+  const {chars, fontSize, spacing, radius} = fitted;
 
   ctx.save();
   ctx.font = fitted.font;
   ctx.fillStyle = t.color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const widths = chars.map((ch) => ctx.measureText(ch).width + spacing * fontSize);
+  const widths = chars.map(ch => ctx.measureText(ch).width + spacing * fontSize);
   const total = widths.reduce((a, b) => a + b, 0) / radius;
   const center = (t.center * Math.PI) / 180;
   const sign = t.direction === 'cw' ? 1 : -1;
@@ -406,20 +406,19 @@ function drawBadge(
 export const ON_EDGE_TOLERANCE = 0.002;
 
 /** Proportions per bubble style (radius relative to the frame, the rest relative to the badge). */
-const BUBBLE_LAYOUT: Record<
-  BubbleStyle,
-  {
-    radius: number;
-    gap: number;
-    textSize: number;
-    textWeight: number;
-    textOffset: number;
-    textWidth: number;
-    iconRadius: number;
-    iconOffset: number;
-    iconTurn: number;
-  }
-> = {
+interface BubbleLayout {
+  radius: number;
+  gap: number;
+  textSize: number;
+  textWeight: number;
+  textOffset: number;
+  textWidth: number;
+  iconRadius: number;
+  iconOffset: number;
+  iconTurn: number;
+}
+
+const BUBBLE_LAYOUT: Record<BubbleStyle, BubbleLayout> = {
   floating: {
     radius: 0.34,
     gap: 0.02,
@@ -483,8 +482,8 @@ export function bubblePlacement(
     const onEdge =
       Math.abs(Math.hypot(x - g.center, y - g.center) - distance) <= g.outer * ON_EDGE_TOLERANCE;
     return onEdge || style === 'floating'
-      ? { style, x, y, r, gapWidth }
-      : { style: 'floating', x, y, r, gapWidth: g.outer * BUBBLE_LAYOUT.floating.gap };
+      ? {style, x, y, r, gapWidth}
+      : {style: 'floating', x, y, r, gapWidth: g.outer * BUBBLE_LAYOUT.floating.gap};
   }
   return {
     style,
@@ -502,7 +501,7 @@ function drawBubble(
   gap: string,
   ringColor: string | null,
 ): void {
-  const { style, x, y, r, gapWidth } = bubblePlacement(g, b, ringColor);
+  const {style, x, y, r, gapWidth} = bubblePlacement(g, b, ringColor);
   const layout = BUBBLE_LAYOUT[style];
   // a moved badge: the icon turns to the frame edge in the badge's direction from the center
   const a = b.at ? Math.atan2(y - g.center, x - g.center) : toCanvasAngle(b.angle);
@@ -600,36 +599,36 @@ export function solidRingColor(ring: FrameConfig['ring']): string | null {
 }
 
 function drawDiagonal(ctx: CanvasRenderingContext2D, g: Geometry, b: DiagonalBadge): void {
-  const { center: c, outer: R } = g;
+  const {center: c, outer} = g;
   const s = b.scale ?? 1;
   // written as default position + growth, so the default size gives exactly the original coordinates
   const grow = s - 1;
   ctx.beginPath();
-  ctx.moveTo(c + R * 0.42 - R * 0.63 * grow, c - R * 1.05);
-  ctx.lineTo(c + R * 1.05, c - R * 1.05);
-  ctx.lineTo(c + R * 1.05, c + R * 1.05);
-  ctx.lineTo(c - R * 0.02 - R * 1.07 * grow, c + R * 1.05);
+  ctx.moveTo(c + outer * 0.42 - outer * 0.63 * grow, c - outer * 1.05);
+  ctx.lineTo(c + outer * 1.05, c - outer * 1.05);
+  ctx.lineTo(c + outer * 1.05, c + outer * 1.05);
+  ctx.lineTo(c - outer * 0.02 - outer * 1.07 * grow, c + outer * 1.05);
   ctx.closePath();
   ctx.fillStyle = b.color;
   ctx.fill();
 
-  const x = c + R * 0.62 - R * 0.43 * grow;
-  const titleSize = R * 0.3 * s;
+  const x = c + outer * 0.62 - outer * 0.43 * grow;
+  const titleSize = outer * 0.3 * s;
   ctx.font = `800 ${titleSize}px ${DEFAULT_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const letters = Array.from(b.title);
   const colors = b.titleColors?.length ? b.titleColors : [b.textColor];
-  const widths = letters.map((l) => ctx.measureText(l).width);
+  const widths = letters.map(l => ctx.measureText(l).width);
   let cursor = x - widths.reduce((sum, w) => sum + w, 0) / 2;
   letters.forEach((l, i) => {
     ctx.fillStyle = colors[i % colors.length];
-    ctx.fillText(l, cursor + widths[i] / 2, c + R * 0.12);
+    ctx.fillText(l, cursor + widths[i] / 2, c + outer * 0.12);
     cursor += widths[i];
   });
   // the circle edge at y = 0.5R is x = 0.87R: a narrow band must not push the lines over it
-  const linesWidth = Math.min(R * 0.42 * s, 2 * (c + R * 0.86 - x));
-  fillLines(ctx, b.lines, b.textColor, x, c + R * 0.5, linesWidth, R * 0.11 * s);
+  const linesWidth = Math.min(outer * 0.42 * s, 2 * (c + outer * 0.86 - x));
+  fillLines(ctx, b.lines, b.textColor, x, c + outer * 0.5, linesWidth, outer * 0.11 * s);
 }
 
 function fillLines(
@@ -642,7 +641,7 @@ function fillLines(
   size: number,
   weight = 700,
 ): void {
-  const visible = lines.map((l) => l.trim()).filter(Boolean);
+  const visible = lines.map(l => l.trim()).filter(Boolean);
   ctx.fillStyle = color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

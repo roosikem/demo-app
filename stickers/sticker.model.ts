@@ -1,14 +1,14 @@
-import { clamp, round, signedDegrees } from '../models/numbers';
-import { Point, angleFromTop } from '../models/pointer';
-import { SAFE_ID } from '../models/ids';
+import {SAFE_ID} from '../models/ids';
+import {clamp, round, signedDegrees} from '../models/numbers';
+import {angleFromTop, Point} from '../models/pointer';
 
 // Stickers placed freely on the framed photo. Positions and sizes are fractions of the frame size, so the same
 // values work for the preview, the export and the saved state, whatever the canvas size.
 
 /** What a sticker shows: an emoji, or an image from the sticker list in stencils.json (by its id). */
 export type StickerContent =
-  | { readonly emoji: string; readonly image?: never }
-  | { readonly image: string; readonly emoji?: never };
+  | {readonly emoji: string; readonly image?: never}
+  | {readonly image: string; readonly emoji?: never};
 
 export type Sticker = StickerContent & StickerPlacement;
 
@@ -39,7 +39,7 @@ export const MAX_STICKERS = 10;
 // shared empty lists: a new [] on every state change would re-run the effects that read them
 export const NO_STICKERS: readonly Sticker[] = Object.freeze([]);
 export const NO_STICKER_IMAGES: readonly StickerImage[] = Object.freeze([]);
-export const STICKER_SIZE = { min: 0.06, max: 0.6, initial: 0.18 } as const;
+export const STICKER_SIZE = {min: 0.06, max: 0.6, initial: 0.18} as const;
 /** distance of the rotate handle from the sticker edge, fraction of the frame */
 export const ROTATE_HANDLE_DISTANCE = 0.07;
 /**
@@ -65,16 +65,16 @@ const MAX_SANITIZED_ITEMS = 100;
 const VARIATION_SELECTOR = /\uFE0F/g;
 /** one start position per possible sticker, near the center first, so new stickers never cover each other */
 const START_POSITIONS: readonly Point[] = [
-  { x: 0.5, y: 0.42 },
-  { x: 0.5, y: 0.58 },
-  { x: 0.38, y: 0.42 },
-  { x: 0.38, y: 0.58 },
-  { x: 0.62, y: 0.42 },
-  { x: 0.62, y: 0.58 },
-  { x: 0.26, y: 0.42 },
-  { x: 0.26, y: 0.58 },
-  { x: 0.74, y: 0.42 },
-  { x: 0.74, y: 0.58 },
+  {x: 0.5, y: 0.42},
+  {x: 0.5, y: 0.58},
+  {x: 0.38, y: 0.42},
+  {x: 0.38, y: 0.58},
+  {x: 0.62, y: 0.42},
+  {x: 0.62, y: 0.58},
+  {x: 0.26, y: 0.42},
+  {x: 0.26, y: 0.58},
+  {x: 0.74, y: 0.42},
+  {x: 0.74, y: 0.58},
 ];
 
 /** A new sticker at the first start position that is not taken yet. */
@@ -84,16 +84,16 @@ export function createSticker(
   existing: readonly Sticker[],
 ): Sticker {
   const free = START_POSITIONS.find(
-    (p) => !existing.some((s) => Math.abs(s.x - p.x) < 0.01 && Math.abs(s.y - p.y) < 0.01),
+    p => !existing.some(s => Math.abs(s.x - p.x) < 0.01 && Math.abs(s.y - p.y) < 0.01),
   );
   // all taken only when stickers were moved onto the start positions: then any of them is fine
   const start = free ?? START_POSITIONS[existing.length % START_POSITIONS.length];
-  return clampSticker({ ...content, id, ...start, size: STICKER_SIZE.initial, rotation: 0 });
+  return clampSticker({...content, id, ...start, size: STICKER_SIZE.initial, rotation: 0});
 }
 
 /** Unique within the list and across sessions, so a restored sticker never takes over a selection. */
 export function newStickerId(existing: readonly Sticker[], now = Date.now()): string {
-  const used = new Set(existing.map((s) => s.id));
+  const used = new Set(existing.map(s => s.id));
   let n = 0;
   let id = `sticker-${now.toString(36)}`;
   while (used.has(id)) {
@@ -103,7 +103,7 @@ export function newStickerId(existing: readonly Sticker[], now = Date.now()): st
 }
 
 export function clampSticker<T extends StickerGeometry>(s: T): T {
-  const center = insideFrame({ x: clamp(s.x, 0, 1, 0.5), y: clamp(s.y, 0, 1, 0.5) });
+  const center = insideFrame({x: clamp(s.x, 0, 1, 0.5), y: clamp(s.y, 0, 1, 0.5)});
   return {
     ...s,
     x: round(center.x, 4),
@@ -119,7 +119,7 @@ function insideFrame(p: Point): Point {
   const d = Math.hypot(dx, dy);
   return d <= CENTER_RADIUS
     ? p
-    : { x: 0.5 + (dx * CENTER_RADIUS) / d, y: 0.5 + (dy * CENTER_RADIUS) / d };
+    : {x: 0.5 + (dx * CENTER_RADIUS) / d, y: 0.5 + (dy * CENTER_RADIUS) / d};
 }
 
 /** Emojis are compared without the variation selector: a heart with and without U+FE0F is the same sticker. */
@@ -151,7 +151,7 @@ export function sanitizeStickers(input: unknown, emojis: readonly string[]): rea
 }
 
 function sanitizeSticker(item: unknown, emojis: readonly string[]): Sticker | null {
-  if (!isRecord(item) || typeof item['id'] !== 'string' || !STICKER_ID.test(item['id'])) {
+  if (!isRecord(item) || typeof item.id !== 'string' || !STICKER_ID.test(item.id)) {
     return null;
   }
   const content = stickerContent(item, emojis);
@@ -160,11 +160,11 @@ function sanitizeSticker(item: unknown, emojis: readonly string[]): Sticker | nu
   }
   return clampSticker({
     ...content,
-    id: item['id'],
-    x: numberOr(item['x'], 0.5),
-    y: numberOr(item['y'], 0.5),
-    size: numberOr(item['size'], STICKER_SIZE.initial),
-    rotation: numberOr(item['rotation'], 0),
+    id: item.id,
+    x: numberOr(item.x, 0.5),
+    y: numberOr(item.y, 0.5),
+    size: numberOr(item.size, STICKER_SIZE.initial),
+    rotation: numberOr(item.rotation, 0),
   });
 }
 
@@ -172,13 +172,13 @@ function stickerContent(
   item: Record<string, unknown>,
   emojis: readonly string[],
 ): StickerContent | null {
-  const { emoji, image } = item;
+  const {emoji, image} = item;
   if (typeof emoji === 'string' && image === undefined) {
-    const offered = emojis.find((e) => sameEmoji(e, emoji));
-    return offered ? { emoji: offered } : null;
+    const offered = emojis.find(e => sameEmoji(e, emoji));
+    return offered ? {emoji: offered} : null;
   }
   if (typeof image === 'string' && emoji === undefined && SAFE_ID.test(image)) {
-    return { image };
+    return {image};
   }
   return null;
 }
@@ -202,7 +202,7 @@ export function sameStickers(a: readonly Sticker[], b: readonly Sticker[]): bool
 
 /** The stickers as shown while one of them is dragged. */
 export function withDraft(stickers: readonly Sticker[], draft: Sticker | null): readonly Sticker[] {
-  return draft ? stickers.map((s) => (s.id === draft.id ? draft : s)) : stickers;
+  return draft ? stickers.map(s => (s.id === draft.id ? draft : s)) : stickers;
 }
 
 /** Topmost sticker under the point (the last one in the list is drawn on top). */
@@ -224,19 +224,19 @@ export function stickerAt(stickers: readonly Sticker[], p: Point): Sticker | nul
 export function handlePositions(s: StickerGeometry): Record<StickerHandle, Point> {
   const half = s.size / 2;
   const corners = [
-    { x: half, y: half },
-    { x: -half, y: half },
-    { x: half, y: -half },
-    { x: -half, y: -half },
-  ].map((c) => fromLocal(s, c));
+    {x: half, y: half},
+    {x: -half, y: half},
+    {x: half, y: -half},
+    {x: -half, y: -half},
+  ].map(c => fromLocal(s, c));
   const reach = half + ROTATE_HANDLE_DISTANCE;
   // above, below, right, left of the sticker (in its own rotation)
   const knobs = [
-    { x: 0, y: -reach },
-    { x: 0, y: reach },
-    { x: reach, y: 0 },
-    { x: -reach, y: 0 },
-  ].map((k) => fromLocal(s, k));
+    {x: 0, y: -reach},
+    {x: 0, y: reach},
+    {x: reach, y: 0},
+    {x: -reach, y: 0},
+  ].map(k => fromLocal(s, k));
   return {
     scale: corners.find(isInside) ?? corners[0],
     rotate: knobs.find(isInside) ?? knobs[0],
@@ -259,7 +259,7 @@ export function handleAt(s: StickerGeometry, p: Point, hitRadius: number): Stick
 /** Scale by the change of the pointer distance from the center since `from`. */
 export function scaledBy<T extends StickerGeometry>(s: T, from: Point, to: Point): T {
   const start = distance(s, from);
-  return start > 0 ? clampSticker({ ...s, size: (s.size * distance(s, to)) / start }) : s;
+  return start > 0 ? clampSticker({...s, size: (s.size * distance(s, to)) / start}) : s;
 }
 
 /** Rotate by the change of the pointer angle around the center since `from`, optionally snapped. */
@@ -271,7 +271,7 @@ export function rotatedBy<T extends StickerGeometry>(
 ): T {
   const degrees = s.rotation + angleAround(s, to) - angleAround(s, from);
   const snapped = snapDegrees > 0 ? Math.round(degrees / snapDegrees) * snapDegrees : degrees;
-  return clampSticker({ ...s, rotation: snapped });
+  return clampSticker({...s, rotation: snapped});
 }
 
 function angleAround(center: Point, p: Point): number {
@@ -282,7 +282,7 @@ function toLocal(s: StickerGeometry, p: Point): Point {
   const a = (-s.rotation * Math.PI) / 180;
   const dx = p.x - s.x;
   const dy = p.y - s.y;
-  return { x: dx * Math.cos(a) - dy * Math.sin(a), y: dx * Math.sin(a) + dy * Math.cos(a) };
+  return {x: dx * Math.cos(a) - dy * Math.sin(a), y: dx * Math.sin(a) + dy * Math.cos(a)};
 }
 
 function fromLocal(s: StickerGeometry, p: Point): Point {

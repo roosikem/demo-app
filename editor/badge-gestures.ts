@@ -1,6 +1,6 @@
-import { round } from '../models/numbers';
-import { Point, relativePoint } from '../models/pointer';
-import { BadgeMove } from '../rendering/badge-position';
+import {round} from '../models/numbers';
+import {Point, relativePoint} from '../models/pointer';
+import {BadgeMove} from '../rendering/badge-position';
 
 /** The round badge on a frame of size 1 (frame center 0.5 / 0.5), to find out if a press hits it. */
 export interface BadgeCircle {
@@ -35,10 +35,10 @@ interface Gesture {
 const KEY_STEP = 0.005;
 const KEY_STEP_LARGE = 0.025;
 const KEY_MOVES: Readonly<Record<string, Point>> = {
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
+  ArrowLeft: {x: -1, y: 0},
+  ArrowRight: {x: 1, y: 0},
+  ArrowUp: {x: 0, y: -1},
+  ArrowDown: {x: 0, y: 1},
 };
 
 /**
@@ -63,11 +63,11 @@ export class BadgeGestures {
     }
     // as stored (four decimals), so a tap that wobbles and comes back changes nothing
     const start = stored(badge);
-    this.gesture = { pointerId: event.pointerId, from: p, start, shown: start, moved: false };
+    this.gesture = {pointerId: event.pointerId, from: p, start, shown: start, moved: false};
     this.host.select(true);
     target.setPointerCapture(event.pointerId);
     event.preventDefault();
-    target.focus({ preventScroll: true });
+    target.focus({preventScroll: true});
     return true;
   }
 
@@ -85,7 +85,7 @@ export class BadgeGestures {
           x: g.start.x + p.x - g.from.x,
           y: g.start.y + p.y - g.from.y,
         },
-        { snap: true },
+        {snap: true},
       );
       this.host.preview(g.shown);
     }
@@ -125,7 +125,7 @@ export class BadgeGestures {
     event.preventDefault();
     const step = event.shiftKey ? KEY_STEP_LARGE : KEY_STEP;
     const from = stored(badge);
-    const at = this.host.place({ x: from.x + move.x * step, y: from.y + move.y * step }, { from });
+    const at = this.host.place({x: from.x + move.x * step, y: from.y + move.y * step}, {from});
     if (!samePoint(at, from)) {
       this.host.commit(at);
     }
@@ -144,7 +144,7 @@ export class BadgeGestures {
 }
 
 function stored(p: Point): Point {
-  return { x: round(p.x, 4), y: round(p.y, 4) };
+  return {x: round(p.x, 4), y: round(p.y, 4)};
 }
 
 function samePoint(a: Point, b: Point): boolean {

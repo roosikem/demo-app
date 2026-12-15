@@ -1,5 +1,5 @@
-import { Stencil } from '../models/frame.model';
-import { BG, WHITE } from './colors';
+import {BG, WHITE} from './colors';
+import {Stencil} from '../models/frame.model';
 
 // Example image stencils: 1024x1024, transparent center, frame inside a radius of 504 px.
 // baseUrl e.g. 'assets/face-frame/stencils'

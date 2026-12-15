@@ -3,8 +3,8 @@ import {Directive, ElementRef, inject, Input, Renderer2, RendererStyleFlags2} fr
 /** CSS property (dashed, e.g. 'background-color' or '--p') -> value; null, undefined or '' removes it. */
 export type FfStyles = Readonly<Record<string, string | number | null | undefined>>;
 
-// Runtime style values (colours, sizes, positions) set from code, like a [style.x] binding: the project's lint does
-// not allow style bindings in templates, and a CSS class cannot hold a value that is only known at runtime.
+// Runtime style values (colours, sizes, positions) set from code, like a [style.x] binding: the templates use no
+// style bindings (lint rule no-inline-styles), and a CSS class cannot hold a value that is only known at runtime.
 @Directive({
   selector: '[appFfStyle]',
   standalone: true,
@@ -19,7 +19,7 @@ export class FfStyleDirective {
     const names = Object.keys(next);
     const el = this.element.nativeElement;
     for (const name of this.applied) {
-      if (names.indexOf(name) < 0) {
+      if (!names.includes(name)) {
         this.renderer.removeStyle(el, name, RendererStyleFlags2.DashCase);
       }
     }

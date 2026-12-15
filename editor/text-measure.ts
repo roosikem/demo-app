@@ -1,4 +1,4 @@
-import { DestroyRef, inject, signal } from '@angular/core';
+import {DestroyRef, inject, signal} from '@angular/core';
 
 /**
  * A hidden canvas to measure how wide the texts on the ring are. When a web font finishes loading the widths change,
@@ -11,7 +11,7 @@ export class TextMeasure {
   constructor() {
     const fonts = typeof document === 'undefined' ? undefined : document.fonts;
     if (fonts) {
-      const remeasure = (): void => this.loadedFonts.update((n) => n + 1);
+      const remeasure = (): void => this.loadedFonts.update(n => n + 1);
       fonts.addEventListener('loadingdone', remeasure);
       inject(DestroyRef).onDestroy(() => fonts.removeEventListener('loadingdone', remeasure));
     }

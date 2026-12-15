@@ -1,15 +1,16 @@
-import { Signal, computed, effect, signal, untracked } from '@angular/core';
-import { BadgePosition, FrameConfig, Stencil } from '../models/frame.model';
+import {computed, effect, signal, Signal, untracked} from '@angular/core';
+
+import {BadgeCircle, BadgeGestures} from './badge-gestures';
+import {EditorContext} from './editor-context';
+import {TextMeasure} from './text-measure';
+import {BadgePosition, FrameConfig, Stencil} from '../models/frame.model';
 import {
   BadgeMove,
   designedBadgePosition,
   isRoundBadge,
   placeBadge,
 } from '../rendering/badge-position';
-import { bubblePlacement, geometry, solidRingColor } from '../rendering/frame-renderer';
-import { BadgeCircle, BadgeGestures } from './badge-gestures';
-import { EditorContext } from './editor-context';
-import { TextMeasure } from './text-measure';
+import {bubblePlacement, geometry, solidRingColor} from '../rendering/frame-renderer';
 
 // Moving the round badge (options.features.badgeMove) by drag or arrow keys. The position is saved in the custom
 // frame, or per stencil; an untouched badge stays exactly where the frame design has it.
@@ -46,9 +47,9 @@ export class BadgeMover {
     badge: () => this.circle(),
     place: (wanted, move) => this.place(wanted, move),
     selected: () => this.selected(),
-    select: (selected) => (selected ? this.select() : this.deselect()),
-    preview: (at) => this.draft.set(at),
-    commit: (at) => this.save(at),
+    select: selected => (selected ? this.select() : this.deselect()),
+    preview: at => this.draft.set(at),
+    commit: at => this.save(at),
   });
 
   /** undefined: the badge is where the design has it */
@@ -62,10 +63,10 @@ export class BadgeMover {
       }
       const saved = this.editor.state().stencilBadge;
       return saved && saved.stencilId === this.host.stencil()?.id
-        ? { x: saved.x, y: saved.y }
+        ? {x: saved.x, y: saved.y}
         : undefined;
     },
-    { equal: samePosition },
+    {equal: samePosition},
   );
 
   constructor(
@@ -129,13 +130,13 @@ export class BadgeMover {
   reset(): void {
     const state = this.editor.state();
     if (this.editor.tab() === 'custom') {
-      const { badgePosition, ...custom } = state.custom;
+      const {badgePosition, ...custom} = state.custom;
       if (badgePosition) {
-        this.editor.update({ custom });
+        this.editor.update({custom});
       }
       return;
     }
-    const { stencilBadge, ...rest } = state;
+    const {stencilBadge, ...rest} = state;
     if (stencilBadge?.stencilId === this.host.stencil()?.id) {
       this.editor.replaceState(rest);
     }
@@ -153,12 +154,12 @@ export class BadgeMover {
     if (!this.movable() || !isRoundBadge(config)) {
       return null;
     }
-    const { x, y, r } = bubblePlacement(
+    const {x, y, r} = bubblePlacement(
       geometry(1, config),
       config.badge,
       solidRingColor(config.ring),
     );
-    return { x, y, r };
+    return {x, y, r};
   }
 
   private place(wanted: BadgePosition, move: BadgeMove): BadgePosition {
@@ -171,15 +172,15 @@ export class BadgeMover {
   private save(at: BadgePosition): void {
     const stencil = this.host.stencil();
     if (this.editor.tab() === 'custom') {
-      this.editor.patch({ badgePosition: at });
+      this.editor.patch({badgePosition: at});
     } else if (stencil) {
-      this.editor.update({ stencilBadge: { stencilId: stencil.id, ...at } });
+      this.editor.update({stencilBadge: {stencilId: stencil.id, ...at}});
     }
   }
 }
 
 export function withBadgeAt(config: FrameConfig, at: BadgePosition): FrameConfig {
-  return config.badge?.shape === 'bubble' ? { ...config, badge: { ...config.badge, at } } : config;
+  return config.badge?.shape === 'bubble' ? {...config, badge: {...config.badge, at}} : config;
 }
 
 function samePosition(a: BadgePosition | undefined, b: BadgePosition | undefined): boolean {

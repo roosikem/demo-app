@@ -1,5 +1,5 @@
-import { Geometry, outerRadius, textBand } from '../rendering/frame-renderer';
-import { ROTATE_HANDLE_DISTANCE, Sticker, StickerGeometry, handlePositions } from './sticker.model';
+import {handlePositions, ROTATE_HANDLE_DISTANCE, Sticker, StickerGeometry} from './sticker.model';
+import {Geometry, outerRadius, textBand} from '../rendering/frame-renderer';
 
 // Draws the stickers on the canvas, and the outline and handles of the selected one.
 
@@ -58,7 +58,7 @@ export function drawSelection(
   const lineWidth = Math.max(1, size / 240);
   const half = (s.size / 2) * size;
   const handles = handlePositions(s);
-  const knob = { x: handles.rotate.x * size, y: handles.rotate.y * size };
+  const knob = {x: handles.rotate.x * size, y: handles.rotate.y * size};
   // the line to the rotate handle starts at the sticker edge
   const edgeRatio = s.size / 2 / (s.size / 2 + ROTATE_HANDLE_DISTANCE);
   const edge = {
@@ -119,7 +119,7 @@ function drawHandle(
 export function drawCircleSelection(
   ctx: CanvasRenderingContext2D,
   size: number,
-  circle: { readonly x: number; readonly y: number; readonly r: number },
+  circle: {readonly x: number; readonly y: number; readonly r: number},
   color: string,
 ): void {
   const lineWidth = Math.max(1, size / 240);

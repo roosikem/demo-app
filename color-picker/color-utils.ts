@@ -17,7 +17,7 @@ export function normalizeHex(value: string): string | null {
   if (!m) {
     return null;
   }
-  const hex = m[1].length === 3 ? Array.from(m[1], (c) => c + c).join('') : m[1];
+  const hex = m[1].length === 3 ? Array.from(m[1], c => c + c).join('') : m[1];
   return `#${hex.toLowerCase()}`;
 }
 
@@ -39,10 +39,10 @@ export function hexToHsv(value: string): Hsv {
       h = (r - g) / d + 4;
     }
   }
-  return { h: (h * 60 + 360) % 360, s: max === 0 ? 0 : d / max, v: max };
+  return {h: (h * 60 + 360) % 360, s: max === 0 ? 0 : d / max, v: max};
 }
 
-export function hsvToHex({ h, s, v }: Hsv): string {
+export function hsvToHex({h, s, v}: Hsv): string {
   const hue = ((h % 360) + 360) % 360;
   const c = v * s;
   const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));

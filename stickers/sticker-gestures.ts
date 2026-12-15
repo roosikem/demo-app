@@ -1,15 +1,15 @@
-import { Point, relativePoint } from '../models/pointer';
-import { StickerCommand, stickerKeyCommand } from './sticker-commands';
+import {StickerCommand, stickerKeyCommand} from './sticker-commands';
 import {
-  Sticker,
-  StickerHandle,
   clampSticker,
   handleAt,
   rotatedBy,
   sameGeometry,
   scaledBy,
+  Sticker,
   stickerAt,
+  StickerHandle,
 } from './sticker.model';
+import {Point, relativePoint} from '../models/pointer';
 
 /** Callbacks into the editor. The gestures only report what the user does; the editor saves it. */
 export interface StickerGestureHost {
@@ -22,7 +22,7 @@ export interface StickerGestureHost {
 }
 
 // hit radius of the handles as a fraction of the frame; fingers need more room than a mouse
-const HANDLE_HIT = { mouse: 0.04, touch: 0.07 } as const;
+const HANDLE_HIT = {mouse: 0.04, touch: 0.07} as const;
 const ROTATE_SNAP_DEGREES = 15;
 
 interface Gesture {
@@ -47,7 +47,7 @@ export class StickerGestures {
     this.cancel();
     const p = relativePoint(event, target);
     const stickers = this.host.stickers();
-    const selected = stickers.find((s) => s.id === this.host.selectedId());
+    const selected = stickers.find(s => s.id === this.host.selectedId());
     const handle = selected ? handleAt(selected, p, hitRadius(event)) : null;
     const sticker = handle && selected ? selected : stickerAt(stickers, p);
     if (!sticker) {
@@ -55,11 +55,11 @@ export class StickerGestures {
       return false;
     }
     this.host.select(sticker.id);
-    this.gesture = { pointerId: event.pointerId, mode: handle ?? 'move', from: p, start: sticker };
+    this.gesture = {pointerId: event.pointerId, mode: handle ?? 'move', from: p, start: sticker};
     target.setPointerCapture(event.pointerId);
     // the default action is prevented (no text selection), so the keyboard focus is set here
     event.preventDefault();
-    target.focus({ preventScroll: true });
+    target.focus({preventScroll: true});
     return true;
   }
 
@@ -80,8 +80,8 @@ export class StickerGestures {
     const result = dragged(g, relativePoint(event, target), event.shiftKey);
     this.cancel();
     if (!sameGeometry(g.start, result)) {
-      const { x, y, size, rotation } = result;
-      this.host.commit({ type: 'update', id: result.id, changes: { x, y, size, rotation } });
+      const {x, y, size, rotation} = result;
+      this.host.commit({type: 'update', id: result.id, changes: {x, y, size, rotation}});
     }
     return true;
   }
@@ -98,7 +98,7 @@ export class StickerGestures {
 
   /** Keys for the selected sticker; Escape clears the selection. */
   keyDown(event: KeyboardEvent): boolean {
-    const selected = this.host.stickers().find((s) => s.id === this.host.selectedId());
+    const selected = this.host.stickers().find(s => s.id === this.host.selectedId());
     if (!selected) {
       return false;
     }

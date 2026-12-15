@@ -1,19 +1,19 @@
-import { deepFreeze } from './freeze';
+import {deepFreeze} from './freeze';
 
 // Sizes are fractions of the outer radius, angles are degrees (0 = top, clockwise).
 
 export type RingFill =
-  | { readonly type: 'solid'; readonly color: string }
-  | { readonly type: 'gradient'; readonly colors: readonly string[] }
-  | { readonly type: 'segments'; readonly colors: readonly string[] };
+  | {readonly type: 'solid'; readonly color: string}
+  | {readonly type: 'gradient'; readonly colors: readonly string[]}
+  | {readonly type: 'segments'; readonly colors: readonly string[]};
 
 export interface RingLayer {
   readonly fill: RingFill;
   /** 0.05 .. 0.35 */
   readonly width: number;
   /** Partial ring, omitted = full circle. */
-  readonly arc?: { readonly start: number; readonly end: number };
-  readonly innerLine?: { readonly color: string; readonly width: number };
+  readonly arc?: {readonly start: number; readonly end: number};
+  readonly innerLine?: {readonly color: string; readonly width: number};
 }
 
 /** cw: for text at the top / sides, ccw: for text at the bottom (stays upright). */

@@ -1,17 +1,18 @@
-import { Stencil } from '../models/frame.model';
-import { BG } from '../stencils/colors';
-import { StickerImage } from '../stickers/sticker.model';
-import { SAFE_ID } from '../models/ids';
-import { HttpClient } from '@angular/common/http';
-import { getJson } from './json-http';
+import {HttpClient} from '@angular/common/http';
+
+import {getJson} from './json-http';
+import {Stencil} from '../models/frame.model';
+import {SAFE_ID} from '../models/ids';
+import {BG} from '../stencils/colors';
+import {StickerImage} from '../stickers/sticker.model';
 
 // stencils.json, written by scripts/face-frame-stencils.mjs:
 // { "version": 1, "stencils": [{ "id": "img-star-ring", "file": "star-ring.png", "label": "Star ring",
 //   "category": "Artwork", "tags": [] }],
 //   "stickers": [{ "id": "heart", "file": "stickers/heart.png", "label": "Heart" }] }
-// or served from the database, with the row number as id: { "id": "12", "file": "12.png", ... }
+// or served from the database, with the row number as id: { "id": "12", "file": "image/12.png", ... } (stickers too)
 // Premade image stencils: PNG only, the text is part of the image, so no texts are added here. Stickers are
-// optional and always in the folder stickers/.
+// optional; the list an entry is in decides whether it is a stencil or a sticker, not its folder.
 
 export interface StencilManifest {
   readonly stencils: readonly Stencil[];
@@ -22,7 +23,6 @@ export const MAX_MANIFEST_ENTRIES = 200;
 export const MAX_MANIFEST_STICKERS = 100;
 // one optional subfolder, no "..", no absolute paths, URLs, queries or SVG
 const SAFE_FILE = /^[a-z0-9][\w-]*(\/[a-z0-9][\w-]*)?\.png$/i;
-const STICKER_FOLDER = 'stickers/';
 const MAX_STICKER_LABEL = 40;
 const MANIFEST_PATH = /\.json$/i;
 const LOAD_TIMEOUT_MS = 10000;
@@ -52,15 +52,15 @@ export function parseStencilManifest(data: unknown, manifestUrl: string): Stenci
 function parseStencils(list: readonly unknown[], base: URL): Stencil[] {
   const result: Stencil[] = [];
   for (const entry of list) {
-    if (!isEntry(entry) || entry.file.startsWith(STICKER_FOLDER)) {
+    if (!isEntry(entry)) {
       continue;
     }
     result.push({
-      id: entry['id'],
-      label: entry['label'],
-      category: typeof entry['category'] === 'string' ? entry['category'] : undefined,
-      tags: Array.isArray(entry['tags'])
-        ? entry['tags'].filter((t): t is string => typeof t === 'string')
+      id: entry.id,
+      label: entry.label,
+      category: typeof entry.category === 'string' ? entry.category : undefined,
+      tags: Array.isArray(entry.tags)
+        ? entry.tags.filter((t): t is string => typeof t === 'string')
         : undefined,
       config: {
         // same folder as stencils.json (query / hash of the manifest URL are not used)
@@ -75,20 +75,19 @@ function parseStencils(list: readonly unknown[], base: URL): Stencil[] {
   return result;
 }
 
-/** Only images from the stickers folder, each id once (the saved design refers to it). */
+/** The entries of the stickers list, each id once (the saved design refers to it). */
 function parseStickers(list: readonly unknown[], base: URL): StickerImage[] {
   const result: StickerImage[] = [];
   for (const entry of list) {
     if (
       isEntry(entry) &&
-      entry.file.startsWith(STICKER_FOLDER) &&
       SAFE_ID.test(entry.id) &&
       entry.label.trim() &&
-      !result.some((s) => s.id === entry.id)
+      !result.some(s => s.id === entry.id)
     ) {
       // cut like the stencil labels (the server allows 40 characters)
       const label = entry.label.trim().slice(0, MAX_STICKER_LABEL);
-      result.push({ id: entry.id, label, url: new URL(entry.file, base).href });
+      result.push({id: entry.id, label, url: new URL(entry.file, base).href});
     }
   }
   return result;
@@ -102,13 +101,13 @@ function listOf(data: unknown, key: string, max: number): readonly unknown[] {
 /** An entry with the common fields and a safe file name. */
 function isEntry(
   entry: unknown,
-): entry is Record<string, unknown> & { id: string; file: string; label: string } {
+): entry is Record<string, unknown> & {id: string; file: string; label: string} {
   return (
     isObject(entry) &&
-    typeof entry['id'] === 'string' &&
-    typeof entry['file'] === 'string' &&
-    typeof entry['label'] === 'string' &&
-    SAFE_FILE.test(entry['file'])
+    typeof entry.id === 'string' &&
+    typeof entry.file === 'string' &&
+    typeof entry.label === 'string' &&
+    SAFE_FILE.test(entry.file)
   );
 }
 

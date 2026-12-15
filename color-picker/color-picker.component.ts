@@ -1,16 +1,18 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   model,
   signal,
   untracked,
 } from '@angular/core';
-import { Hsv, hexToHsv, hsvToHex, normalizeHex } from './color-utils';
+
+import {hexToHsv, Hsv, hsvToHex, normalizeHex} from './color-utils';
+import {FfStyleDirective} from '../style/ff-style.directive';
 
 // Color field with a hex input and a hue / saturation picker, used for the ring, text and badge colors.
 
@@ -19,6 +21,8 @@ let nextId = 0;
 /** Swatches plus a custom color panel. */
 @Component({
   selector: 'app-color-picker',
+  standalone: true,
+  imports: [FfStyleDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:pointerdown)': 'onDocumentPointerDown($event)',
@@ -42,7 +46,7 @@ export class ColorPickerComponent {
   protected readonly id = `cp-${nextId++}`;
   protected readonly open = signal(false);
   // separate from value, otherwise the hue is lost for greys
-  protected readonly hsv = signal<Hsv>({ h: 0, s: 0, v: 0 });
+  protected readonly hsv = signal<Hsv>({h: 0, s: 0, v: 0});
   protected readonly hexDraft = signal('#000000');
   protected readonly hexInvalid = signal(false);
   protected readonly isCustom = computed(() => !this.swatches().includes(this.value()));
@@ -74,7 +78,7 @@ export class ColorPickerComponent {
   }
 
   protected toggle(): void {
-    this.open.update((o) => !o);
+    this.open.update(o => !o);
   }
 
   close(restoreFocus = false): void {
@@ -88,7 +92,7 @@ export class ColorPickerComponent {
   }
 
   protected setHsv(change: Partial<Hsv>): void {
-    const next = { ...this.hsv(), ...change };
+    const next = {...this.hsv(), ...change};
     this.hsv.set(next);
     this.value.set(hsvToHex(next));
   }
@@ -111,12 +115,12 @@ export class ColorPickerComponent {
 
   protected onAreaKey(event: KeyboardEvent): void {
     const step = event.shiftKey ? 0.1 : 0.02;
-    const { s, v } = this.hsv();
+    const {s, v} = this.hsv();
     const keys: Record<string, Partial<Hsv>> = {
-      ArrowLeft: { s: Math.max(0, s - step) },
-      ArrowRight: { s: Math.min(1, s + step) },
-      ArrowUp: { v: Math.min(1, v + step) },
-      ArrowDown: { v: Math.max(0, v - step) },
+      ArrowLeft: {s: Math.max(0, s - step)},
+      ArrowRight: {s: Math.min(1, s + step)},
+      ArrowUp: {v: Math.min(1, v + step)},
+      ArrowDown: {v: Math.max(0, v - step)},
     };
     const change = keys[event.key];
     if (change) {
@@ -150,6 +154,6 @@ export class ColorPickerComponent {
     const rect = area.getBoundingClientRect();
     const s = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
     const v = Math.min(1, Math.max(0, 1 - (event.clientY - rect.top) / rect.height));
-    this.setHsv({ s, v });
+    this.setHsv({s, v});
   }
 }

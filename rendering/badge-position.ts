@@ -1,31 +1,31 @@
-import { BadgePosition, BubbleBadge, FrameConfig } from '../models/frame.model';
-import { clamp, normalizeDegrees, round } from '../models/numbers';
-import { angleFromTop } from '../models/pointer';
 import {
-  AngleRange,
-  EPSILON,
-  RING_MARGIN_DEGREES,
-  angleInRange,
-  constrainAngle,
-  gapAround,
-} from './ring-gaps';
-import {
-  Geometry,
   arcTextSpan,
-  ON_EDGE_TOLERANCE,
   bubblePlacement,
   decorationSpan,
   geometry,
+  Geometry,
+  MEASURE_SIZE,
+  ON_EDGE_TOLERANCE,
   solidRingColor,
   textBand,
-  MEASURE_SIZE,
 } from './frame-renderer';
+import {
+  angleInRange,
+  AngleRange,
+  constrainAngle,
+  EPSILON,
+  gapAround,
+  RING_MARGIN_DEGREES,
+} from './ring-gaps';
+import {BadgePosition, BubbleBadge, FrameConfig} from '../models/frame.model';
+import {clamp, normalizeDegrees, round} from '../models/numbers';
+import {angleFromTop} from '../models/pointer';
 
 // A round badge can be moved anywhere on the frame. Where it may go is up to the app: by default it stays inside
 // the round frame and may cover texts (the user decides); optionally it is kept off the texts and symbols on the
 // ring. Angles are degrees, 0 = top, clockwise, like everywhere in the frame model.
 
-export type RoundBadgeFrame = FrameConfig & { badge: BubbleBadge };
+export type RoundBadgeFrame = FrameConfig & {badge: BubbleBadge};
 
 export interface BadgeLimits {
   readonly restrictInsideFrame: boolean;
@@ -53,12 +53,12 @@ export function isRoundBadge(config: FrameConfig): config is RoundBadgeFrame {
 
 /** Center of the badge at its designed place on the ring, 0 .. 1 of the frame. */
 export function designedBadgePosition(config: RoundBadgeFrame): BadgePosition {
-  const { x, y } = bubblePlacement(
+  const {x, y} = bubblePlacement(
     geometry(1, config),
     designed(config),
     solidRingColor(config.ring),
   );
-  return { x, y };
+  return {x, y};
 }
 
 /** How the badge is being moved: dragged (snaps to the ring edge) or by a key step from `from`. */
@@ -85,7 +85,7 @@ export function placeBadge(
   const onEdge = bubblePlacement(g, designed(config), ring);
   const edge = Math.hypot(onEdge.x - g.center, onEdge.y - g.center);
   // any place off the edge: the badge is drawn floating there
-  const offEdge = bubblePlacement(g, { ...config.badge, at: { x: 0.5, y: 0.5 } }, ring);
+  const offEdge = bubblePlacement(g, {...config.badge, at: {x: 0.5, y: 0.5}}, ring);
   const onTheEdge = (d: number): boolean => Math.abs(d - edge) <= g.outer * ON_EDGE_TOLERANCE;
 
   const x = wanted.x * MEASURE_SIZE - g.center;
@@ -94,7 +94,7 @@ export function placeBadge(
     distance: Math.hypot(x, y),
     angle: normalizeDegrees(angleFromTop(x, y)),
   };
-  let { distance, angle } = asked;
+  let {distance, angle} = asked;
   if (move.snap && Math.abs(distance - edge) <= g.outer * SNAP) {
     distance = edge;
   }
@@ -116,7 +116,7 @@ export function placeBadge(
   );
   // the center stays on the canvas, also when the badge may leave the frame
   if (moved <= STILL) {
-    return { x: round(clamp(wanted.x, 0, 1), 4), y: round(clamp(wanted.y, 0, 1), 4) };
+    return {x: round(clamp(wanted.x, 0, 1), 4), y: round(clamp(wanted.y, 0, 1), 4)};
   }
   const a = (angle * Math.PI) / 180;
   return {
@@ -154,19 +154,19 @@ function offTheTexts(
   radiusAt: (distance: number) => number,
 ): [number, number] {
   const items = [
-    ...config.texts.map((t) => ({ center: t.center, half: arcTextSpan(ctx, g, t) / 2 })),
-    ...(config.decorations ?? []).map((d) => ({
+    ...config.texts.map(t => ({center: t.center, half: arcTextSpan(ctx, g, t) / 2})),
+    ...(config.decorations ?? []).map(d => ({
       center: d.angle,
       half: decorationSpan(ctx, g, d) / 2,
     })),
-  ].filter((item) => item.half > 0);
+  ].filter(item => item.half > 0);
   const blockedAt = (d: number): AngleRange[] => {
     const covered = coveredHalfAngle(g, d, radiusAt(d));
     return covered > 0
-      ? items.map(({ center, half }) => ({
-          min: center - half - covered - RING_MARGIN_DEGREES,
-          max: center + half + covered + RING_MARGIN_DEGREES,
-        }))
+      ? items.map(({center, half}) => ({
+        min: center - half - covered - RING_MARGIN_DEGREES,
+        max: center + half + covered + RING_MARGIN_DEGREES,
+      }))
       : [];
   };
 
@@ -215,5 +215,5 @@ function coveredHalfAngle(g: Geometry, distance: number, radius: number): number
 
 /** The badge at its designed place, also when the config already has a moved one. */
 function designed(config: RoundBadgeFrame): BubbleBadge {
-  return { ...config.badge, at: undefined };
+  return {...config.badge, at: undefined};
 }

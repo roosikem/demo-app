@@ -2,6 +2,7 @@
   "FACE_FRAME_TOGGLE_QUESTION_TXT": "Would you like to personalize your photo with a custom frame?",
   "FACE_FRAME_PREVIEW_NOT_SAVED_TXT": "Preview – not saved",
   "FACE_FRAME_RESET_PHOTO_TXT": "Reset to original photo",
+  "FACE_FRAME_STENCILS_LOAD_ERROR_TXT": "The premade stencils could not be loaded. You can still use the customized circle.",
   "FACE_FRAME_LOADING_TXT": "Loading the frame editor…",
   "FACE_FRAME_LOAD_ERROR_TXT": "The frame editor could not be loaded. Please reload the page.",
   "FACE_FRAME_LABEL_EXPAND_WINDOW_TXT": "Please expand this window to choose your FaceFrame.",

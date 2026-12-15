@@ -35,7 +35,7 @@
   font:
     700 16px/1 system-ui,
     sans-serif;
-  background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
+  background: conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
   text-shadow: 0 0 2px #000;
 }
 .cp-custom.cp-active {
@@ -89,7 +89,7 @@
   border-radius: 6px;
   appearance: none;
   cursor: pointer;
-  background: linear-gradient(to right, red, yellow, lime, aqua, blue, magenta, red);
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
 }
 .cp-hue::-webkit-slider-thumb {
   appearance: none;
