@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -9,7 +10,9 @@ import {
   model,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
+import {FormControl, ReactiveFormsModule} from '@angular/forms';
 
 import {hexToHsv, Hsv, hsvToHex, normalizeHex} from './color-utils';
 import {FfStyleDirective} from '../style/ff-style.directive';
@@ -21,8 +24,7 @@ let nextId = 0;
 /** Swatches plus a custom color panel. */
 @Component({
   selector: 'app-color-picker',
-  standalone: true,
-  imports: [FfStyleDirective],
+  imports: [FfStyleDirective, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:pointerdown)': 'onDocumentPointerDown($event)',
@@ -53,8 +55,12 @@ export class ColorPickerComponent {
   protected readonly hueColor = computed(() => `hsl(${this.hsv().h} 100% 50%)`);
   protected readonly saturationPercent = computed(() => Math.round(this.hsv().s * 100));
   protected dragging = false;
+  // the hue slider and the hex field as reactive form controls, kept in step with hsv and hexDraft
+  protected readonly hueControl = new FormControl(0, {nonNullable: true});
+  protected readonly hexControl = new FormControl('#000000', {nonNullable: true});
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly customButton = viewChild.required<ElementRef<HTMLElement>>('customButton');
 
   constructor() {
     effect(() => {
@@ -65,6 +71,20 @@ export class ColorPickerComponent {
       this.hexDraft.set(value);
       this.hexInvalid.set(false);
     });
+    // a change made here (pointer, keys, swatch) is shown in the controls without their change events
+    effect(() => {
+      const h = this.hsv().h;
+      untracked(() => h !== this.hueControl.value && this.hueControl.setValue(h, {emitEvent: false}));
+    });
+    effect(() => {
+      const draft = this.hexDraft();
+      untracked(() => draft !== this.hexControl.value && this.hexControl.setValue(draft, {emitEvent: false}));
+    });
+    const subscriptions = [
+      this.hueControl.valueChanges.subscribe(h => this.setHsv({h})),
+      this.hexControl.valueChanges.subscribe(text => this.onHexText(text)),
+    ];
+    inject(DestroyRef).onDestroy(() => subscriptions.forEach(s => s.unsubscribe()));
   }
 
   protected colorName(color: string): string {
@@ -87,7 +107,7 @@ export class ColorPickerComponent {
     }
     this.open.set(false);
     if (restoreFocus) {
-      this.host.nativeElement.querySelector<HTMLElement>('.cp-custom')?.focus();
+      this.customButton().nativeElement.focus();
     }
   }
 
@@ -129,8 +149,7 @@ export class ColorPickerComponent {
     }
   }
 
-  protected onHexInput(event: Event): void {
-    const text = (event.target as HTMLInputElement).value;
+  private onHexText(text: string): void {
     this.hexDraft.set(text);
     const hex = normalizeHex(text);
     this.hexInvalid.set(hex === null);
@@ -144,10 +163,6 @@ export class ColorPickerComponent {
     if (this.open() && !this.host.nativeElement.contains(event.target as Node)) {
       this.close();
     }
-  }
-
-  protected number(event: Event): number {
-    return Number((event.target as HTMLInputElement).value);
   }
 
   private setFromPointer(event: PointerEvent, area: HTMLElement): void {

@@ -5,7 +5,7 @@
       type="button"
       role="radio"
       class="cp-swatch"
-      [appFfStyle]="{'background': c}"
+      [appFfStyle]="{ background: c }"
       [attr.aria-checked]="value() === c"
       [attr.aria-label]="colorName(c)"
       [title]="colorName(c)"
@@ -13,11 +13,12 @@
     ></button>
   }
   <button
+    #customButton
     type="button"
     class="cp-swatch cp-custom"
     aria-haspopup="dialog"
     [class.cp-active]="isCustom()"
-    [appFfStyle]="{'--cp-current': value()}"
+    [appFfStyle]="{ '--cp-current': value() }"
     [attr.aria-expanded]="open()"
     [attr.aria-label]="customLabel()"
     [title]="customLabel()"
@@ -36,7 +37,7 @@
       tabindex="0"
       aria-valuemin="0"
       aria-valuemax="100"
-      [appFfStyle]="{'background-color': hueColor()}"
+      [appFfStyle]="{ 'background-color': hueColor() }"
       [attr.aria-label]="areaLabel()"
       [attr.aria-valuenow]="saturationPercent()"
       [attr.aria-valuetext]="value()"
@@ -48,7 +49,11 @@
     >
       <span
         class="cp-thumb"
-        [appFfStyle]="{'left': (hsv().s * 100) + '%', 'top': ((1 - hsv().v) * 100) + '%', 'background': value()}"
+        [appFfStyle]="{
+          left: hsv().s * 100 + '%',
+          top: (1 - hsv().v) * 100 + '%',
+          background: value(),
+        }"
       ></span>
     </div>
     <input
@@ -58,11 +63,10 @@
       max="359"
       step="1"
       [attr.aria-label]="hueLabel()"
-      [value]="hsv().h"
-      (input)="setHsv({ h: number($event) })"
+      [formControl]="hueControl"
     />
     <div class="cp-row">
-      <span class="cp-preview" [appFfStyle]="{'background': value()}"></span>
+      <span class="cp-preview" [appFfStyle]="{ background: value() }"></span>
       <input
         class="cp-hex"
         type="text"
@@ -70,8 +74,7 @@
         spellcheck="false"
         [attr.aria-label]="hexLabel()"
         [class.cp-invalid]="hexInvalid()"
-        [value]="hexDraft()"
-        (input)="onHexInput($event)"
+        [formControl]="hexControl"
         (blur)="hexDraft.set(value())"
       />
       <button type="button" class="cp-done" (click)="close(true)">{{ doneLabel() }}</button>

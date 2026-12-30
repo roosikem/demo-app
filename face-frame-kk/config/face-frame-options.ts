@@ -53,6 +53,7 @@ export interface FaceFrameOptions {
   readonly palettes: readonly Palette[];
   readonly swatches: readonly string[];
   readonly textSwatches: readonly string[];
+  /** The font list, default FONTS; the app adds its own, e.g. [...FONTS, 'Calibri, sans-serif']. */
   readonly fonts: readonly string[];
   readonly badgeIcons: readonly BadgeIcon[];
   readonly defaultCustom: CustomFrameState;
@@ -105,7 +106,9 @@ export interface FaceFrameOptions {
   readonly stickerEmojis: readonly string[];
 }
 
-export type FaceFrameOptionsInput = Partial<Omit<FaceFrameOptions, 'zoom' | 'export' | 'download' | 'features' | 'badgeMovement'>> & {
+export type FaceFrameOptionsInput = Partial<
+Omit<FaceFrameOptions, 'zoom' | 'export' | 'download' | 'features' | 'badgeMovement'>
+> & {
   readonly zoom?: Partial<FaceFrameOptions['zoom']>;
   readonly export?: Partial<FaceFrameOptions['export']>;
   readonly download?: Partial<FaceFrameOptions['download']>;

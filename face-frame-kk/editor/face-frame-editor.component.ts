@@ -15,9 +15,13 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import {ReactiveFormsModule} from '@angular/forms';
+import {TabDirective, TabsetComponent} from 'ngx-bootstrap/tabs';
 
 import {BadgeMover} from './badge-mover';
 import {EditorContext} from './editor-context';
+import {FfTabsetDirective} from './ff-tabset.directive';
+import {FrameForm} from './frame-form';
 import {PhotoLoader} from './photo-loader';
 import {ServerSources} from './server-sources';
 import {StencilFinder} from './stencil-finder';
@@ -95,8 +99,16 @@ let nextId = 0;
 
 @Component({
   selector: 'app-face-frame-editor',
-  standalone: true,
-  imports: [NgTemplateOutlet, ColorPickerComponent, FfIconComponent, FfStyleDirective],
+  imports: [
+    NgTemplateOutlet,
+    ReactiveFormsModule,
+    TabsetComponent,
+    TabDirective,
+    FfTabsetDirective,
+    ColorPickerComponent,
+    FfIconComponent,
+    FfStyleDirective,
+  ],
   templateUrl: './face-frame-editor.component.html',
   styleUrls: [
     './face-frame-editor.component.scss',
@@ -185,6 +197,10 @@ export class FaceFrameEditorComponent {
   });
   protected readonly photo = computed(() => this.current().photo);
   protected readonly custom = computed(() => this.current().custom);
+  /** the name shown in the font list: the first family, without quotes */
+  protected fontLabel(font: string): string {
+    return font.split(',')[0].replace(/["']/g, '').trim();
+  }
   protected readonly stencilId = computed(() => this.current().stencilId);
   protected readonly format = computed(() => this.current().downloadFormat);
   protected readonly windowWidth = signal(typeof window === 'undefined' ? 1920 : window.innerWidth);
@@ -327,6 +343,25 @@ export class FaceFrameEditorComponent {
 
   private readonly image = signal<HTMLImageElement | null>(null);
   readonly hasImage = computed(() => this.image() !== null);
+  /** the fields as reactive form controls, kept in step with the state */
+  protected readonly form = new FrameForm(
+    {
+      custom: this.custom,
+      badgeSize: this.badgePercent,
+      photo: this.photo,
+      hasImage: this.hasImage,
+      format: this.format,
+      query: this.finder.query,
+      stencilId: this.stencilId,
+    },
+    {
+      patch: change => this.patch(change),
+      setPhoto: change => this.setPhoto(change),
+      setFormat: format => this.setFormat(format),
+      setQuery: query => this.finder.setQuery(query),
+      jumpTo: id => this.finder.jumpTo(id),
+    },
+  );
   protected readonly loadError = signal(false);
 
   private readonly thumbnailRenderer = new ThumbnailRenderer();
@@ -439,12 +474,15 @@ export class FaceFrameEditorComponent {
 
   private remeasureWhenFontsLoad(): void {
     const fonts = typeof document === 'undefined' ? undefined : document.fonts;
-    const remeasure = (): void => {
-      forgetTextMetrics();
-      this.fontsLoaded.update(n => n + 1);
-    };
+    const remeasure = (): void => this.fontsChanged();
     fonts?.addEventListener('loadingdone', remeasure);
     inject(DestroyRef).onDestroy(() => fonts?.removeEventListener('loadingdone', remeasure));
+  }
+
+  /** the texts are measured and drawn again with the font that has just loaded */
+  private fontsChanged(): void {
+    forgetTextMetrics();
+    this.fontsLoaded.update(n => n + 1);
   }
 
   private loadPhotoOnSourceChange(): void {
@@ -719,15 +757,18 @@ export class FaceFrameEditorComponent {
     this.update({stencilId: id});
   }
 
-  /** Left / right arrow switch between the two tabs (tablist keyboard pattern). */
-  protected onTabKey(event: KeyboardEvent): void {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
-      return;
+  /** the ring style is chosen with tabs (one panel per style); [active] turning a tab on is not a choice */
+  protected onRingStyleSelected(style: CustomFrameState['ringStyle']): void {
+    if (style !== this.custom().ringStyle) {
+      this.patch({ringStyle: style});
     }
-    event.preventDefault();
-    const next: Tab = this.tab() === 'custom' ? 'stencils' : 'custom';
-    this.selectTab(next);
-    document.getElementById(`${this.uid}-tab-${next}`)?.focus();
+  }
+
+  /** the tabset also reports a tab that [active] turned on: only a change of tab is a selection */
+  protected onTabSelected(tab: Tab): void {
+    if (tab !== this.tab()) {
+      this.selectTab(tab);
+    }
   }
 
   protected tr(text: string): string {
@@ -754,17 +795,8 @@ export class FaceFrameEditorComponent {
     return `linear-gradient(90deg, ${palette.colors.join(', ')})`;
   }
 
-  protected inputValue(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLSelectElement).value;
-  }
 
-  protected inputNumber(event: Event): number {
-    return Number((event.target as HTMLInputElement).value);
-  }
 
-  protected inputChecked(event: Event): boolean {
-    return (event.target as HTMLInputElement).checked;
-  }
 
   /** The stencil as drawn: with translated texts if options.translateStencilTexts is set. */
   private stencilConfig(stencil: Stencil): FrameConfig {

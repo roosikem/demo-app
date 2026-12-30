@@ -1,30 +1,5 @@
 /* The panel next to the preview: tabs, sections and form controls */
 
-.ff-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--ff-soft);
-}
-.ff-tab {
-  flex: 1;
-  min-height: 36px;
-  border: 0;
-  border-radius: var(--ff-r);
-  background: none;
-  color: var(--ff-text-2);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-}
-.ff-tab[aria-selected='true'] {
-  background: var(--ff-surface);
-  color: var(--ff-text);
-  font-weight: 600;
-  box-shadow: var(--ff-shadow);
-}
-
 .ff-section {
   display: grid;
   gap: 14px;
@@ -93,59 +68,22 @@
     no-repeat right 10px center / 18px;
 }
 
-.ff-seg {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--ff-border);
-  border-radius: var(--ff-r);
-  background: var(--ff-soft);
-}
-.ff-seg label {
-  position: relative;
-  flex: 1;
-}
-.ff-seg input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.ff-seg span {
-  display: block;
-  padding: 6px 0;
-  border-radius: 6px;
-  color: var(--ff-text-2);
-  font-weight: 500;
-  text-align: center;
-}
-.ff-seg input:checked + span {
-  background: var(--ff-surface);
-  color: var(--ff-primary);
-  font-weight: 600;
-  box-shadow: var(--ff-shadow);
-}
-.ff-seg--sm span {
-  padding: 4px 12px;
-  font-size: 13px;
-}
-.ff-seg input:focus-visible + span {
-  box-shadow: 0 0 0 2px var(--ff-primary);
+// the fields of the chosen ring style, below its tabs (the tabs' look comes from the app's CSS)
+.ff-ring-pane {
+  display: grid;
+  gap: 14px;
+  padding-top: 14px;
 }
 
-.ff-check {
-  display: inline-flex;
-  gap: 8px;
+// the Bootstrap radios (.form-check-inline) of a group: only their spacing here, the look comes from the app's CSS
+.ff-radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   align-items: center;
-  color: var(--ff-text);
-  cursor: pointer;
 }
-.ff-check input {
-  width: 16px;
-  height: 16px;
+.ff-radios .form-check-inline {
   margin: 0;
-  accent-color: var(--ff-primary);
 }
 .ff-note {
   display: inline-flex;

@@ -97,7 +97,7 @@ flowchart TB
             repoS[repository/FaceFrameStencilRepository]
             repoT[repository/FaceFrameSettingRepository]
             val[validator/<br/>StencilValidator, StencilImage, StencilSettings]
-            rec[record/<br/>StencilFile, StencilData, StencilList,<br/>StencilEntry, StickerEntry]
+            rec[record/<br/>StencilFile, StencilData, StencilList,<br/>StencilEntry]
             ent[entity/FaceFrameStencil]
         end
     end
@@ -198,7 +198,7 @@ sequenceDiagram
     P->>E: [source], [options] with labels
     E->>H: GET face-frame-settings.json (context FACE_FRAME_REQUEST)
     H->>API: request (ETag / If-None-Match)
-    API-->>E: 200 JSON, or 404 = editor's own settings
+    API-->>E: 200 JSON ({} if none = editor's own settings)
     E->>H: GET stencils.json
     API-->>E: list of stencils and stickers (ids as text)
     E->>E: check size (256 KB), origin, content; merge settings
@@ -280,7 +280,7 @@ The tables are independent (no foreign keys). Column details, checks and grants:
 | Request | Content | Cache |
 |---|---|---|
 | `GET /api/face-frame/stencils/stencils.json` | active stencils and stickers (`version`, ids as text) | revalidated with ETag |
-| `GET /api/face-frame/stencils/face-frame-settings.json` | settings as built by PostgreSQL; 404 if none | revalidated with ETag |
+| `GET /api/face-frame/stencils/face-frame-settings.json` | settings as built by PostgreSQL; `{}` if there are none | revalidated with ETag |
 | `GET /api/face-frame/stencils/image/<id>.png` | stencil or sticker image (the list in `stencils.json` says which) | 1 day |
 
 ### Settings (passthrough)

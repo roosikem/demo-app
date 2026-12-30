@@ -19,7 +19,7 @@
           [attr.aria-label]="labels().previewHint"
           [attr.aria-describedby]="previewDescribedBy()"
           [class.ff-draggable]="hasImage()"
-          [appFfStyle]="{'--ff-preview-size': (previewSize()) + 'px'}"
+          [appFfStyle]="{ '--ff-preview-size': previewSize() + 'px' }"
           (wheel)="onWheel($event)"
           (keydown)="onKey($event)"
         ></div>
@@ -54,10 +54,10 @@
               [attr.aria-label]="labels().zoom"
               [min]="o.zoom.min"
               [max]="o.zoom.max"
-              [value]="photo().zoom"
-              [disabled]="!hasImage()"
-              [appFfStyle]="{'--p': (((photo().zoom - o.zoom.min) / (o.zoom.max - o.zoom.min)) * 100) + '%'}"
-              (input)="setPhoto({ zoom: inputNumber($event) })"
+              [formControl]="form.photo.controls.zoom"
+              [appFfStyle]="{
+                '--p': ((photo().zoom - o.zoom.min) / (o.zoom.max - o.zoom.min)) * 100 + '%',
+              }"
             />
             <button
               type="button"
@@ -87,10 +87,8 @@
               max="180"
               step="1"
               [attr.aria-label]="labels().rotation"
-              [value]="photo().rotation"
-              [disabled]="!hasImage()"
-              [appFfStyle]="{'--p': (((photo().rotation + 180) / 360) * 100) + '%'}"
-              (input)="setPhoto({ rotation: inputNumber($event) })"
+              [formControl]="form.photo.controls.rotation"
+              [appFfStyle]="{ '--p': ((photo().rotation + 180) / 360) * 100 + '%' }"
             />
             <button
               type="button"
@@ -316,20 +314,24 @@
             <div class="ff-export">
               @if (o.download.formats.length > 1) {
                 <div
-                  class="ff-seg ff-seg--sm"
+                  class="ff-radios ff-radios--format"
                   role="radiogroup"
                   [attr.aria-label]="labels().format"
                 >
-                  @for (fmt of o.download.formats; track fmt) {
-                    <label>
+                  @for (fmt of o.download.formats; track fmt; let i = $index) {
+                    <div class="form-check form-check-inline">
                       <input
+                        class="form-check-input"
                         type="radio"
+                        [id]="uid + '-format-' + i"
                         [name]="uid + '-format'"
-                        [checked]="format() === fmt"
-                        (change)="setFormat(fmt)"
+                        [value]="fmt"
+                        [formControl]="form.download.controls.format"
                       />
-                      <span>{{ formatLabel(fmt) }}</span>
-                    </label>
+                      <label class="form-check-label" [for]="uid + '-format-' + i">{{
+                        formatLabel(fmt)
+                      }}</label>
+                    </div>
                   }
                 </div>
               }
@@ -363,70 +365,299 @@
 
     <section class="ff-panel">
       @if (bothTabs()) {
-        <div
-          class="ff-tabs"
-          role="tablist"
-          [attr.aria-label]="labels().tabsLabel"
-          (keydown)="onTabKey($event)"
+        <tabset
+          class="ff-tabset"
+          [justified]="true"
+          [appFfTabset]="{ label: labels().tabsLabel, active: tab() }"
         >
-          <button
-            type="button"
-            role="tab"
-            class="ff-tab"
+          <tab
             [id]="uid + '-tab-custom'"
-            [attr.aria-controls]="uid + '-panel'"
-            [attr.aria-selected]="tab() === 'custom'"
-            [attr.tabindex]="tab() === 'custom' ? 0 : -1"
-            (click)="selectTab('custom')"
+            [heading]="labels().tabCustom"
+            [active]="tab() === 'custom'"
+            (selectTab)="onTabSelected('custom')"
           >
-            {{ labels().tabCustom }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="ff-tab"
+            @if (tab() === 'custom') {
+              <ng-container [ngTemplateOutlet]="customPanel" />
+            }
+          </tab>
+          <tab
             [id]="uid + '-tab-stencils'"
-            [attr.aria-controls]="uid + '-panel'"
-            [attr.aria-selected]="tab() === 'stencils'"
-            [attr.tabindex]="tab() === 'stencils' ? 0 : -1"
-            (click)="selectTab('stencils')"
+            [heading]="labels().tabStencils"
+            [active]="tab() === 'stencils'"
+            (selectTab)="onTabSelected('stencils')"
           >
-            {{ labels().tabStencils }}
-          </button>
+            @if (tab() === 'stencils') {
+              <ng-container [ngTemplateOutlet]="stencilsPanel" />
+            }
+          </tab>
+        </tabset>
+      } @else {
+        <div [id]="uid + '-panel'">
+          <ng-container [ngTemplateOutlet]="tab() === 'custom' ? customPanel : stencilsPanel" />
         </div>
       }
 
-      <div
-        [id]="uid + '-panel'"
-        [attr.role]="bothTabs() ? 'tabpanel' : null"
-        [attr.aria-labelledby]="bothTabs() ? uid + '-tab-' + tab() : null"
-      >
-        @if (tab() === 'custom') {
-          @let s = custom();
+      <ng-template #customPanel>
+        @let s = custom();
 
+        <div class="ff-section">
+          <header class="ff-section-h">
+            <h3>{{ labels().sectionRing }}</h3>
+            <button type="button" class="ff-ghost" (click)="resetCustom()">
+              <app-ff-icon name="reset" [size]="16" />{{ labels().resetFrame }}
+            </button>
+          </header>
+          <tabset
+            class="ff-ring-tabs"
+            type="pills"
+            [justified]="true"
+            [appFfTabset]="{ label: labels().ringStyle, active: s.ringStyle }"
+          >
+            @for (style of ringStyles; track style) {
+              <tab
+                [id]="uid + '-ring-' + style"
+                [heading]="ringStyleLabel(style)"
+                [active]="s.ringStyle === style"
+                (selectTab)="onRingStyleSelected(style)"
+              >
+                @if (s.ringStyle === style) {
+                  <div class="ff-ring-pane">
+                    @if (s.ringStyle === 'solid') {
+                      <app-color-picker
+                        [label]="labels().ringColor"
+                        [customLabel]="labels().customColor"
+                        [areaLabel]="labels().colorArea"
+                        [hueLabel]="labels().colorHue"
+                        [hexLabel]="labels().colorHex"
+                        [doneLabel]="labels().colorDone"
+                        [colorNames]="colorNames()"
+                        [swatches]="o.swatches"
+                        [value]="s.ringColor"
+                        (valueChange)="patch({ ringColor: $event })"
+                      />
+                    } @else {
+                      <div class="ff-field">
+                        <span class="ff-label" [id]="uid + '-palette'">{{ labels().palette }}</span>
+                        <div
+                          class="ff-palettes"
+                          role="radiogroup"
+                          [attr.aria-labelledby]="uid + '-palette'"
+                        >
+                          @for (p of o.palettes; track p.id) {
+                            <button
+                              type="button"
+                              role="radio"
+                              class="ff-palette"
+                              [attr.aria-checked]="s.paletteId === p.id"
+                              (click)="patch({ paletteId: p.id })"
+                            >
+                              <span
+                                class="ff-palette-bar"
+                                [appFfStyle]="{ background: paletteGradient(p) }"
+                              ></span>
+                              <span>{{ tr(p.label) }}</span>
+                            </button>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </tab>
+            }
+          </tabset>
+          <div class="ff-field">
+            <div class="ff-field-h">
+              <label [attr.for]="uid + '-width'">{{ labels().ringWidth }}</label>
+              <output class="ff-chip" [attr.for]="uid + '-width'">{{ s.ringWidth }}%</output>
+            </div>
+            <input
+              class="ff-range"
+              type="range"
+              step="1"
+              [id]="uid + '-width'"
+              [min]="ringWidth.min"
+              [max]="ringWidth.max"
+              [formControl]="form.custom.controls.ringWidth"
+              [appFfStyle]="{
+                '--p':
+                  ((s.ringWidth - ringWidth.min) / (ringWidth.max - ringWidth.min)) * 100 + '%',
+              }"
+            />
+          </div>
+          <div class="form-check">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              [id]="uid + '-inner-line'"
+              [formControl]="form.custom.controls.innerLine"
+            />
+            <label class="form-check-label" [for]="uid + '-inner-line'">{{
+              labels().innerLine
+            }}</label>
+          </div>
+        </div>
+
+        <div class="ff-section">
+          <header class="ff-section-h">
+            <h3>{{ labels().sectionText }}</h3>
+          </header>
+          <div class="ff-field">
+            <label [attr.for]="uid + '-font'">{{ labels().font }}</label>
+            <select
+              class="ff-select"
+              [id]="uid + '-font'"
+              [formControl]="form.custom.controls.fontFamily"
+            >
+              @for (font of o.fonts; track font) {
+                <option [value]="font" [appFfStyle]="{ 'font-family': font }">
+                  {{ fontLabel(font) }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="ff-field">
+            <label [attr.for]="uid + '-top'">{{ labels().topText }}</label>
+            <input
+              class="ff-input"
+              type="text"
+              [id]="uid + '-top'"
+              [maxLength]="o.textMaxLength"
+              [formControl]="form.custom.controls.topText"
+            />
+            <app-color-picker
+              [label]="labels().topColor"
+              [customLabel]="labels().customColor"
+              [areaLabel]="labels().colorArea"
+              [hueLabel]="labels().colorHue"
+              [hexLabel]="labels().colorHex"
+              [doneLabel]="labels().colorDone"
+              [colorNames]="colorNames()"
+              [swatches]="o.textSwatches"
+              [value]="s.topColor"
+              (valueChange)="patch({ topColor: $event })"
+            />
+            @if (topContrastLow()) {
+              <span class="ff-note" role="status"
+                ><app-ff-icon name="warn" [size]="14" />{{ labels().lowContrast }}</span
+              >
+            }
+          </div>
+          <div class="ff-field">
+            <label [attr.for]="uid + '-bottom'">{{ labels().bottomText }}</label>
+            <input
+              class="ff-input"
+              type="text"
+              [id]="uid + '-bottom'"
+              [maxLength]="o.textMaxLength"
+              [formControl]="form.custom.controls.bottomText"
+            />
+            <app-color-picker
+              [label]="labels().bottomColor"
+              [customLabel]="labels().customColor"
+              [areaLabel]="labels().colorArea"
+              [hueLabel]="labels().colorHue"
+              [hexLabel]="labels().colorHex"
+              [doneLabel]="labels().colorDone"
+              [colorNames]="colorNames()"
+              [swatches]="o.textSwatches"
+              [value]="s.bottomColor"
+              (valueChange)="patch({ bottomColor: $event })"
+            />
+            @if (bottomContrastLow()) {
+              <span class="ff-note" role="status"
+                ><app-ff-icon name="warn" [size]="14" />{{ labels().lowContrast }}</span
+              >
+            }
+          </div>
+        </div>
+
+        @if (o.features.badge) {
           <div class="ff-section">
             <header class="ff-section-h">
-              <h3>{{ labels().sectionRing }}</h3>
-              <button type="button" class="ff-ghost" (click)="resetCustom()">
-                <app-ff-icon name="reset" [size]="16" />{{ labels().resetFrame }}
-              </button>
+              <h3>{{ labels().badge }}</h3>
             </header>
-            <div class="ff-seg" role="radiogroup" [attr.aria-label]="labels().ringStyle">
-              @for (style of ringStyles; track style) {
-                <label>
-                  <input
-                    type="radio"
-                    [name]="uid + '-ring-style'"
-                    [checked]="s.ringStyle === style"
-                    (change)="patch({ ringStyle: style })"
-                  />
-                  <span>{{ ringStyleLabel(style) }}</span>
-                </label>
-              }
+            <div class="ff-field">
+              <label [attr.for]="uid + '-badge'">{{ labels().badgeType }}</label>
+              <select
+                class="ff-select"
+                [id]="uid + '-badge'"
+                [formControl]="form.custom.controls.badge"
+              >
+                <option value="none">
+                  {{ labels().badgeNone }}
+                </option>
+                <option value="bubble">
+                  {{ labels().badgeBubble }}
+                </option>
+                <option value="diagonal">
+                  {{ labels().badgeDiagonal }}
+                </option>
+              </select>
             </div>
-            @if (s.ringStyle === 'solid') {
+            @if (s.badge !== 'none') {
+              <div class="ff-two">
+                <div class="ff-field">
+                  <label [attr.for]="uid + '-b1'">{{ labels().badgeLine1 }}</label>
+                  <input
+                    class="ff-input"
+                    type="text"
+                    [id]="uid + '-b1'"
+                    [maxLength]="o.badgeLineMaxLength"
+                    [formControl]="form.custom.controls.badgeLine1"
+                  />
+                </div>
+                <div class="ff-field">
+                  <label [attr.for]="uid + '-b2'">{{ labels().badgeLine2 }}</label>
+                  <input
+                    class="ff-input"
+                    type="text"
+                    [id]="uid + '-b2'"
+                    [maxLength]="o.badgeLineMaxLength"
+                    [formControl]="form.custom.controls.badgeLine2"
+                  />
+                </div>
+              </div>
+              <div class="ff-field">
+                <div class="ff-field-h">
+                  <label [attr.for]="uid + '-badge-size'">{{ labels().badgeSize }}</label>
+                  <output class="ff-chip" [attr.for]="uid + '-badge-size'"
+                    >{{ badgePercent() }}%</output
+                  >
+                </div>
+                <input
+                  class="ff-range"
+                  type="range"
+                  [id]="uid + '-badge-size'"
+                  [step]="badgeSize.step"
+                  [min]="badgeSize.min"
+                  [max]="badgeSize.max"
+                  [formControl]="form.custom.controls.badgeSize"
+                  [appFfStyle]="{
+                    '--p':
+                      ((badgePercent() - badgeSize.min) / (badgeSize.max - badgeSize.min)) * 100 +
+                      '%',
+                  }"
+                />
+              </div>
+              @if (s.badge === 'bubble') {
+                <div class="ff-field">
+                  <label [attr.for]="uid + '-icon'">{{ labels().badgeIcon }}</label>
+                  <select
+                    class="ff-select"
+                    [id]="uid + '-icon'"
+                    [formControl]="form.custom.controls.badgeIcon"
+                  >
+                    @for (i of o.badgeIcons; track i) {
+                      <option [value]="i">
+                        {{ iconLabel(i) }}
+                      </option>
+                    }
+                  </select>
+                </div>
+              }
               <app-color-picker
-                [label]="labels().ringColor"
+                [label]="labels().badgeColor"
                 [customLabel]="labels().customColor"
                 [areaLabel]="labels().colorArea"
                 [hueLabel]="labels().colorHue"
@@ -434,250 +665,28 @@
                 [doneLabel]="labels().colorDone"
                 [colorNames]="colorNames()"
                 [swatches]="o.swatches"
-                [value]="s.ringColor"
-                (valueChange)="patch({ ringColor: $event })"
+                [value]="s.badgeColor"
+                (valueChange)="patch({ badgeColor: $event })"
               />
-            } @else {
-              <div class="ff-field">
-                <span class="ff-label" [id]="uid + '-palette'">{{ labels().palette }}</span>
-                <div
-                  class="ff-palettes"
-                  role="radiogroup"
-                  [attr.aria-labelledby]="uid + '-palette'"
-                >
-                  @for (p of o.palettes; track p.id) {
-                    <button
-                      type="button"
-                      role="radio"
-                      class="ff-palette"
-                      [attr.aria-checked]="s.paletteId === p.id"
-                      (click)="patch({ paletteId: p.id })"
-                    >
-                      <span class="ff-palette-bar" [appFfStyle]="{'background': paletteGradient(p)}"></span>
-                      <span>{{ tr(p.label) }}</span>
-                    </button>
-                  }
-                </div>
-              </div>
+              <app-color-picker
+                [label]="labels().badgeTextColor"
+                [customLabel]="labels().customColor"
+                [areaLabel]="labels().colorArea"
+                [hueLabel]="labels().colorHue"
+                [hexLabel]="labels().colorHex"
+                [doneLabel]="labels().colorDone"
+                [colorNames]="colorNames()"
+                [swatches]="o.textSwatches"
+                [value]="s.badgeTextColor"
+                (valueChange)="patch({ badgeTextColor: $event })"
+              />
             }
-            <div class="ff-field">
-              <div class="ff-field-h">
-                <label [attr.for]="uid + '-width'">{{ labels().ringWidth }}</label>
-                <output class="ff-chip" [attr.for]="uid + '-width'">{{ s.ringWidth }}%</output>
-              </div>
-              <input
-                class="ff-range"
-                type="range"
-                step="1"
-                [id]="uid + '-width'"
-                [min]="ringWidth.min"
-                [max]="ringWidth.max"
-                [value]="s.ringWidth"
-                [appFfStyle]="{'--p': (((s.ringWidth - ringWidth.min) / (ringWidth.max - ringWidth.min)) * 100) + '%'}"
-                (input)="patch({ ringWidth: inputNumber($event) })"
-              />
-            </div>
-            <label class="ff-check">
-              <input
-                type="checkbox"
-                [checked]="s.innerLine"
-                (change)="patch({ innerLine: inputChecked($event) })"
-              />
-              <span>{{ labels().innerLine }}</span>
-            </label>
           </div>
+        }
+      </ng-template>
 
-          <div class="ff-section">
-            <header class="ff-section-h">
-              <h3>{{ labels().sectionText }}</h3>
-            </header>
-            <div class="ff-field">
-              <label [attr.for]="uid + '-font'">{{ labels().font }}</label>
-              <select
-                class="ff-select"
-                [id]="uid + '-font'"
-                (change)="patch({ fontFamily: inputValue($event) })"
-              >
-                @for (font of o.fonts; track font) {
-                  <option
-                    [value]="font"
-                    [selected]="font === s.fontFamily"
-                    [appFfStyle]="{'font-family': font}"
-                  >
-                    {{ font.split(',')[0] }}
-                  </option>
-                }
-              </select>
-            </div>
-            <div class="ff-field">
-              <label [attr.for]="uid + '-top'">{{ labels().topText }}</label>
-              <input
-                class="ff-input"
-                type="text"
-                [id]="uid + '-top'"
-                [maxLength]="o.textMaxLength"
-                [value]="s.topText"
-                (input)="patch({ topText: inputValue($event) })"
-              />
-              <app-color-picker
-                [label]="labels().topColor"
-                [customLabel]="labels().customColor"
-                [areaLabel]="labels().colorArea"
-                [hueLabel]="labels().colorHue"
-                [hexLabel]="labels().colorHex"
-                [doneLabel]="labels().colorDone"
-                [colorNames]="colorNames()"
-                [swatches]="o.textSwatches"
-                [value]="s.topColor"
-                (valueChange)="patch({ topColor: $event })"
-              />
-              @if (topContrastLow()) {
-                <span class="ff-note" role="status"
-                  ><app-ff-icon name="warn" [size]="14" />{{ labels().lowContrast }}</span
-                >
-              }
-            </div>
-            <div class="ff-field">
-              <label [attr.for]="uid + '-bottom'">{{ labels().bottomText }}</label>
-              <input
-                class="ff-input"
-                type="text"
-                [id]="uid + '-bottom'"
-                [maxLength]="o.textMaxLength"
-                [value]="s.bottomText"
-                (input)="patch({ bottomText: inputValue($event) })"
-              />
-              <app-color-picker
-                [label]="labels().bottomColor"
-                [customLabel]="labels().customColor"
-                [areaLabel]="labels().colorArea"
-                [hueLabel]="labels().colorHue"
-                [hexLabel]="labels().colorHex"
-                [doneLabel]="labels().colorDone"
-                [colorNames]="colorNames()"
-                [swatches]="o.textSwatches"
-                [value]="s.bottomColor"
-                (valueChange)="patch({ bottomColor: $event })"
-              />
-              @if (bottomContrastLow()) {
-                <span class="ff-note" role="status"
-                  ><app-ff-icon name="warn" [size]="14" />{{ labels().lowContrast }}</span
-                >
-              }
-            </div>
-          </div>
-
-          @if (o.features.badge) {
-            <div class="ff-section">
-              <header class="ff-section-h">
-                <h3>{{ labels().badge }}</h3>
-              </header>
-              <div class="ff-field">
-                <label [attr.for]="uid + '-badge'">{{ labels().badgeType }}</label>
-                <select
-                  class="ff-select"
-                  [id]="uid + '-badge'"
-                  (change)="patch({ badge: $any(inputValue($event)) })"
-                >
-                  <option value="none" [selected]="s.badge === 'none'">
-                    {{ labels().badgeNone }}
-                  </option>
-                  <option value="bubble" [selected]="s.badge === 'bubble'">
-                    {{ labels().badgeBubble }}
-                  </option>
-                  <option value="diagonal" [selected]="s.badge === 'diagonal'">
-                    {{ labels().badgeDiagonal }}
-                  </option>
-                </select>
-              </div>
-              @if (s.badge !== 'none') {
-                <div class="ff-two">
-                  <div class="ff-field">
-                    <label [attr.for]="uid + '-b1'">{{ labels().badgeLine1 }}</label>
-                    <input
-                      class="ff-input"
-                      type="text"
-                      [id]="uid + '-b1'"
-                      [maxLength]="o.badgeLineMaxLength"
-                      [value]="s.badgeLine1"
-                      (input)="patch({ badgeLine1: inputValue($event) })"
-                    />
-                  </div>
-                  <div class="ff-field">
-                    <label [attr.for]="uid + '-b2'">{{ labels().badgeLine2 }}</label>
-                    <input
-                      class="ff-input"
-                      type="text"
-                      [id]="uid + '-b2'"
-                      [maxLength]="o.badgeLineMaxLength"
-                      [value]="s.badgeLine2"
-                      (input)="patch({ badgeLine2: inputValue($event) })"
-                    />
-                  </div>
-                </div>
-                <div class="ff-field">
-                  <div class="ff-field-h">
-                    <label [attr.for]="uid + '-badge-size'">{{ labels().badgeSize }}</label>
-                    <output class="ff-chip" [attr.for]="uid + '-badge-size'"
-                      >{{ badgePercent() }}%</output
-                    >
-                  </div>
-                  <input
-                    class="ff-range"
-                    type="range"
-                    [id]="uid + '-badge-size'"
-                    [step]="badgeSize.step"
-                    [min]="badgeSize.min"
-                    [max]="badgeSize.max"
-                    [value]="badgePercent()"
-                    [appFfStyle]="{'--p': (((badgePercent() - badgeSize.min) / (badgeSize.max - badgeSize.min)) * 100) + '%'}"
-                    (input)="patch({ badgeSize: inputNumber($event) })"
-                  />
-                </div>
-                @if (s.badge === 'bubble') {
-                  <div class="ff-field">
-                    <label [attr.for]="uid + '-icon'">{{ labels().badgeIcon }}</label>
-                    <select
-                      class="ff-select"
-                      [id]="uid + '-icon'"
-                      (change)="patch({ badgeIcon: $any(inputValue($event)) })"
-                    >
-                      @for (i of o.badgeIcons; track i) {
-                        <option [value]="i" [selected]="i === s.badgeIcon">
-                          {{ iconLabel(i) }}
-                        </option>
-                      }
-                    </select>
-                  </div>
-                }
-                <app-color-picker
-                  [label]="labels().badgeColor"
-                  [customLabel]="labels().customColor"
-                  [areaLabel]="labels().colorArea"
-                  [hueLabel]="labels().colorHue"
-                  [hexLabel]="labels().colorHex"
-                  [doneLabel]="labels().colorDone"
-                  [colorNames]="colorNames()"
-                  [swatches]="o.swatches"
-                  [value]="s.badgeColor"
-                  (valueChange)="patch({ badgeColor: $event })"
-                />
-                <app-color-picker
-                  [label]="labels().badgeTextColor"
-                  [customLabel]="labels().customColor"
-                  [areaLabel]="labels().colorArea"
-                  [hueLabel]="labels().colorHue"
-                  [hexLabel]="labels().colorHex"
-                  [doneLabel]="labels().colorDone"
-                  [colorNames]="colorNames()"
-                  [swatches]="o.textSwatches"
-                  [value]="s.badgeTextColor"
-                  (valueChange)="patch({ badgeTextColor: $event })"
-                />
-              }
-            </div>
-          }
-        } @else if (!o.stencils.length) {
+      <ng-template #stencilsPanel>
+        @if (!o.stencils.length) {
           <div class="ff-nomatch" role="status">
             <p>{{ sources.manifestPending() ? labels().stencilsLoading : labels().noStencils }}</p>
           </div>
@@ -692,28 +701,27 @@
                     [maxLength]="finder.searchMaxLength"
                     [attr.aria-label]="labels().searchStencils"
                     [placeholder]="labels().searchStencils"
-                    [value]="finder.query()"
-                    (input)="finder.setQuery(inputValue($event))"
+                    [formControl]="form.finder.controls.search"
                   />
                 }
                 @if (o.features.stencilDropdown) {
                   <select
                     class="ff-select ff-jump"
                     [attr.aria-label]="labels().jumpToStencil"
-                    (change)="finder.jumpTo(inputValue($event))"
+                    [formControl]="form.finder.controls.stencil"
                   >
                     @for (g of finder.groups(); track g.category) {
                       @if (g.category) {
                         <optgroup [label]="tr(g.category)">
                           @for (st of g.stencils; track st.id) {
-                            <option [value]="st.id" [selected]="st.id === stencilId()">
+                            <option [value]="st.id">
                               {{ tr(st.label) }}
                             </option>
                           }
                         </optgroup>
                       } @else {
                         @for (st of g.stencils; track st.id) {
-                          <option [value]="st.id" [selected]="st.id === stencilId()">
+                          <option [value]="st.id">
                             {{ tr(st.label) }}
                           </option>
                         }
@@ -765,7 +773,7 @@
             <div
               class="ff-gallery"
               role="radiogroup"
-              [appFfStyle]="{'--ff-thumb': (thumbnails.size) + 'px'}"
+              [appFfStyle]="{ '--ff-thumb': thumbnails.size + 'px' }"
               [attr.aria-label]="labels().tabStencils"
               (keydown)="finder.onGalleryKey($event)"
             >
@@ -802,7 +810,7 @@
             </div>
           }
         }
-      </div>
+      </ng-template>
     </section>
   </div>
 }

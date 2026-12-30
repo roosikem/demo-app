@@ -108,7 +108,8 @@ export class StencilFinder {
       return;
     }
     const gallery = event.currentTarget as HTMLElement;
-    const card = gallery.querySelector<HTMLElement>('.ff-stencil');
+    // a card by its role, not by class: the classes may change with the app's styles
+    const card = gallery.querySelector<HTMLElement>('[role="radio"]');
     const columns = card
       ? Math.max(1, Math.round(gallery.clientWidth / (card.offsetWidth + CARD_GAP)))
       : 1;
