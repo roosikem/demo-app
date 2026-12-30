@@ -61,7 +61,7 @@ describe('FaceFrameEditorComponent tabs (ngx-bootstrap)', () => {
     expect(selected(el)).toEqual(['false', 'true']);
     expect(fixture.componentInstance['tab']()).toBe('stencils');
     expect(el.querySelector('.ff-finder')).not.toBeNull();
-    expect(el.querySelector('.ff-panel .ff-ring-tabs')).toBeNull();
+    expect(el.querySelector('.ff-panel [role="radiogroup"][aria-label="Ring style"]')).toBeNull();
 
     tabs(el)[0].click();
     fixture.detectChanges();
@@ -122,11 +122,11 @@ describe('FaceFrameEditorComponent tabs (ngx-bootstrap)', () => {
   it('shows no tablist when only one tab is on', () => {
     const el: HTMLElement = create({features: {stencilsTab: false}}).nativeElement;
     expect(el.querySelector('tabset.ff-tabset')).toBeNull();
-    expect(el.querySelector('.ff-panel .ff-ring-tabs')).not.toBeNull();
+    expect(el.querySelector('.ff-panel [role="radiogroup"][aria-label="Ring style"]')).not.toBeNull();
   });
 });
 
-describe('FaceFrameEditorComponent ring style tabs and Bootstrap form controls', () => {
+describe('FaceFrameEditorComponent ring style radios and Bootstrap form controls', () => {
   const create = () => {
     const fixture = TestBed.createComponent(FaceFrameEditorComponent);
     fixture.componentRef.setInput('options', {minWindowWidth: 0, stencils: TEST_STENCILS});
@@ -141,26 +141,30 @@ describe('FaceFrameEditorComponent ring style tabs and Bootstrap form controls',
       return {input, label, linked: !!input?.id && label?.htmlFor === input.id, text: label?.textContent?.trim()};
     });
 
-  it('shows the ring style as pills tabs (ngx-bootstrap), one panel for the chosen style', () => {
+  const ringGroup = (el: HTMLElement) =>
+    el.querySelector<HTMLElement>('.ff-panel [role="radiogroup"][aria-label="Ring style"]');
+  const ringRadios = (el: HTMLElement) =>
+    Array.from(ringGroup(el)?.querySelectorAll<HTMLElement>('[role="radio"]') ?? []);
+  const checked = (el: HTMLElement) => ringRadios(el).map(r => r.getAttribute('aria-checked'));
+  // the colour picker or the palettes of the chosen style, right after the radios
+  const ringPane = (el: HTMLElement) => ringGroup(el)?.nextElementSibling;
+
+  it('shows the ring style as a radio group (ngx-bootstrap btnRadioGroup), the fields of the chosen style below', () => {
     const fixture = create();
     const el: HTMLElement = fixture.nativeElement;
-    const ring = el.querySelector('.ff-panel tabset.ff-ring-tabs');
-    const list = ring?.querySelector(':scope > ul[role="tablist"]');
-    expect(list?.getAttribute('aria-label')).toBe('Ring style');
-    expect(list?.classList.contains('nav-pills')).toBe(true);
-    const pills = Array.from(ring?.querySelectorAll<HTMLElement>(':scope > ul > li > [role="tab"]') ?? []);
-    expect(pills.map(t => t.textContent?.trim())).toEqual(['Solid', 'Gradient', 'Multicolour']);
-    expect(pills.map(t => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
-    expect(ring?.querySelector('app-color-picker')).not.toBeNull();
-    expect(ring?.querySelector('.ff-palettes')).toBeNull();
+    expect(ringGroup(el)).not.toBeNull();
+    expect(ringRadios(el).map(r => r.textContent?.trim())).toEqual(['Solid', 'Gradient', 'Multicolour']);
+    expect(checked(el)).toEqual(['true', 'false', 'false']);
+    expect(ringPane(el)?.querySelector('app-color-picker')).not.toBeNull();
+    expect(ringPane(el)?.querySelector('[aria-labelledby$="-palette"]')).toBeNull();
 
-    pills[1].click();
+    ringRadios(el)[1].click();
     fixture.detectChanges();
     expect(fixture.componentInstance['custom']().ringStyle).toBe('gradient');
-    expect(pills.map(t => t.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
-    expect(ring?.querySelector('app-color-picker')).toBeNull();
-    expect(ring?.querySelector('.ff-palettes')).not.toBeNull();
-    // the fields of every style stay below the tabs
+    expect(checked(el)).toEqual(['false', 'true', 'false']);
+    expect(ringPane(el)?.querySelector('app-color-picker')).toBeNull();
+    expect(ringPane(el)?.querySelector('[aria-labelledby$="-palette"]')).not.toBeNull();
+    // the fields of every style stay below
     expect(el.querySelector('.ff-panel input[type="range"]')).not.toBeNull();
   });
 
@@ -169,35 +173,49 @@ describe('FaceFrameEditorComponent ring style tabs and Bootstrap form controls',
     const el: HTMLElement = fixture.nativeElement;
     fixture.componentInstance['patch']({ringStyle: 'segments'});
     fixture.detectChanges();
-    const pills = () => Array.from(el.querySelectorAll('.ff-ring-tabs > ul > li > [role="tab"]'));
-    expect(pills().map(t => t.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true']);
+    expect(checked(el)).toEqual(['false', 'false', 'true']);
     fixture.componentInstance['resetCustom']();
     fixture.detectChanges();
-    expect(pills().map(t => t.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
+    expect(checked(el)).toEqual(['true', 'false', 'false']);
   });
 
-  it('keeps the arrow keys inside each tabset: the main tabs do not jump into the ring style tabs', () => {
+  it('selects with the arrow keys; only the checked radio is a Tab stop, not the group', () => {
+    const fixture = create();
+    const el: HTMLElement = fixture.nativeElement;
+    const key = (target: HTMLElement, k: string, keyCode: number) =>
+      target.dispatchEvent(new KeyboardEvent('keydown', {key: k, keyCode, bubbles: true, cancelable: true}));
+    const tabStops = () => ringRadios(el).map(r => r.getAttribute('tabindex'));
+    // the group is not a Tab stop: Shift+Tab from the checked radio would land on it and come back
+    expect(ringGroup(el)?.getAttribute('tabindex')).toBe('-1');
+    expect(tabStops()).toEqual(['0', '-1', '-1']);
+
+    ringRadios(el)[0].focus();
+    key(ringRadios(el)[0], 'ArrowLeft', 37);
+    fixture.detectChanges();
+    expect(fixture.componentInstance['custom']().ringStyle).toBe('segments');
+    expect(document.activeElement).toBe(ringRadios(el)[2]);
+    expect(tabStops()).toEqual(['-1', '-1', '0']);
+    key(ringRadios(el)[2], 'ArrowRight', 39);
+    fixture.detectChanges();
+    expect(fixture.componentInstance['custom']().ringStyle).toBe('solid');
+    expect(document.activeElement).toBe(ringRadios(el)[0]);
+    expect(ringGroup(el)?.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('keeps the arrow keys of the main tabs inside the main tabs', () => {
     const fixture = create();
     const el: HTMLElement = fixture.nativeElement;
     const key = (target: HTMLElement, k: string, keyCode: number) =>
       target.dispatchEvent(new KeyboardEvent('keydown', {key: k, keyCode, bubbles: true, cancelable: true}));
     const main = Array.from(el.querySelectorAll<HTMLElement>('.ff-tabset > ul > li > [role="tab"]'));
-    const pills = Array.from(el.querySelectorAll<HTMLElement>('.ff-ring-tabs > ul > li > [role="tab"]'));
     main[1].focus();
     key(main[1], 'ArrowRight', 39);
     expect(document.activeElement).toBe(main[0]);
     key(main[0], 'ArrowLeft', 37);
     expect(document.activeElement).toBe(main[1]);
-    pills[0].focus();
-    key(pills[0], 'ArrowLeft', 37);
-    expect(document.activeElement).toBe(pills[2]);
-    key(pills[2], 'Home', 36);
-    expect(document.activeElement).toBe(pills[0]);
-    key(pills[0], 'End', 35);
-    expect(document.activeElement).toBe(pills[2]);
-    key(pills[2], 'Enter', 13);
-    fixture.detectChanges();
-    expect(fixture.componentInstance['custom']().ringStyle).toBe('segments');
+    key(main[1], 'Home', 36);
+    expect(document.activeElement).toBe(main[0]);
+    expect(fixture.componentInstance['custom']().ringStyle).toBe('solid');
   });
 
   it('shows the white inner line as a checkbox that its label switches', () => {

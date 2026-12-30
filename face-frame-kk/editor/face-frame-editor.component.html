@@ -407,65 +407,60 @@
               <app-ff-icon name="reset" [size]="16" />{{ labels().resetFrame }}
             </button>
           </header>
-          <tabset
-            class="ff-ring-tabs"
-            type="pills"
-            [justified]="true"
-            [appFfTabset]="{ label: labels().ringStyle, active: s.ringStyle }"
+          <div
+            class="btn-group ff-ring-styles"
+            btnRadioGroup
+            appFfRadioGroup
+            [attr.aria-label]="labels().ringStyle"
+            [formControl]="form.custom.controls.ringStyle"
           >
             @for (style of ringStyles; track style) {
-              <tab
-                [id]="uid + '-ring-' + style"
-                [heading]="ringStyleLabel(style)"
-                [active]="s.ringStyle === style"
-                (selectTab)="onRingStyleSelected(style)"
-              >
-                @if (s.ringStyle === style) {
-                  <div class="ff-ring-pane">
-                    @if (s.ringStyle === 'solid') {
-                      <app-color-picker
-                        [label]="labels().ringColor"
-                        [customLabel]="labels().customColor"
-                        [areaLabel]="labels().colorArea"
-                        [hueLabel]="labels().colorHue"
-                        [hexLabel]="labels().colorHex"
-                        [doneLabel]="labels().colorDone"
-                        [colorNames]="colorNames()"
-                        [swatches]="o.swatches"
-                        [value]="s.ringColor"
-                        (valueChange)="patch({ ringColor: $event })"
-                      />
-                    } @else {
-                      <div class="ff-field">
-                        <span class="ff-label" [id]="uid + '-palette'">{{ labels().palette }}</span>
-                        <div
-                          class="ff-palettes"
-                          role="radiogroup"
-                          [attr.aria-labelledby]="uid + '-palette'"
-                        >
-                          @for (p of o.palettes; track p.id) {
-                            <button
-                              type="button"
-                              role="radio"
-                              class="ff-palette"
-                              [attr.aria-checked]="s.paletteId === p.id"
-                              (click)="patch({ paletteId: p.id })"
-                            >
-                              <span
-                                class="ff-palette-bar"
-                                [appFfStyle]="{ background: paletteGradient(p) }"
-                              ></span>
-                              <span>{{ tr(p.label) }}</span>
-                            </button>
-                          }
-                        </div>
-                      </div>
-                    }
-                  </div>
-                }
-              </tab>
+              <button type="button" class="btn btn-outline-primary" [btnRadio]="style">
+                {{ ringStyleLabel(style) }}
+              </button>
             }
-          </tabset>
+          </div>
+          <div class="ff-ring-pane">
+            @if (s.ringStyle === 'solid') {
+              <app-color-picker
+                [label]="labels().ringColor"
+                [customLabel]="labels().customColor"
+                [areaLabel]="labels().colorArea"
+                [hueLabel]="labels().colorHue"
+                [hexLabel]="labels().colorHex"
+                [doneLabel]="labels().colorDone"
+                [colorNames]="colorNames()"
+                [swatches]="o.swatches"
+                [value]="s.ringColor"
+                (valueChange)="patch({ ringColor: $event })"
+              />
+            } @else {
+              <div class="ff-field">
+                <span class="ff-label" [id]="uid + '-palette'">{{ labels().palette }}</span>
+                <div
+                  class="ff-palettes"
+                  role="radiogroup"
+                  [attr.aria-labelledby]="uid + '-palette'"
+                >
+                  @for (p of o.palettes; track p.id) {
+                    <button
+                      type="button"
+                      role="radio"
+                      class="ff-palette"
+                      [attr.aria-checked]="s.paletteId === p.id"
+                      (click)="patch({ paletteId: p.id })"
+                    >
+                      <span
+                        class="ff-palette-bar"
+                        [appFfStyle]="{ background: paletteGradient(p) }"
+                      ></span>
+                      <span>{{ tr(p.label) }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
           <div class="ff-field">
             <div class="ff-field-h">
               <label [attr.for]="uid + '-width'">{{ labels().ringWidth }}</label>

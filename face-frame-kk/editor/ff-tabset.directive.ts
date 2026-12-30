@@ -13,7 +13,7 @@ export interface FfTabsetState {
 // does not mark the tabset for rendering (ngx-bootstrap 20 in an app whose components default to OnPush). This input
 // is set before the tabset renders, in the same pass; markForCheck renders the tabset with it.
 // Arrow keys, Home and End move the focus between this tabset's own tabs. ngx-bootstrap's own handler counts every
-// tab link inside the tabset, also those of a tabset in one of its panels (the ring style tabs), and would jump there.
+// tab link inside the tabset, also those of a tabset in one of its panels, and would jump there.
 @Directive({
   selector: 'tabset[appFfTabset]',
   standalone: true,

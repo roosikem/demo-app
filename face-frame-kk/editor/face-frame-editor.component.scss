@@ -17,6 +17,7 @@
   --ff-r-lg: 12px;
   --ff-ring: color-mix(in srgb, var(--ff-primary) 25%, transparent);
   --ff-shadow: 0 1px 2px rgb(16 24 40 / 6%);
+
   display: block;
   color: var(--ff-text);
   font:
@@ -53,6 +54,7 @@
   border-radius: var(--ff-r-lg);
   background: var(--ff-soft);
 }
+
 .ff-canvas {
   width: var(--ff-preview-size, 320px);
   height: var(--ff-preview-size, 320px);
@@ -61,19 +63,24 @@
   touch-action: none;
   box-shadow: 0 0 0 1px rgb(16 24 40 / 8%);
 }
+
 .ff-canvas:focus-visible {
   outline: 3px solid var(--ff-ring);
   outline-offset: 3px;
 }
+
 .ff-draggable {
   cursor: grab;
 }
+
 .ff-draggable:active {
   cursor: grabbing;
 }
+
 .ff-stage--empty .ff-canvas {
   opacity: 0;
 }
+
 .ff-placeholder {
   position: absolute;
   inset: 0;
@@ -84,9 +91,11 @@
   color: var(--ff-muted);
   text-align: center;
 }
+
 .ff-placeholder strong {
   color: var(--ff-text-2);
 }
+
 .ff-warning {
   display: flex;
   gap: 8px;
@@ -104,12 +113,14 @@
   gap: 10px;
   padding-top: 4px;
 }
+
 .ff-slider-row {
   display: grid;
   grid-template-columns: 32px 1fr 32px 52px;
   gap: 8px;
   align-items: center;
 }
+
 .ff-toolbar-foot {
   display: flex;
   flex-wrap: wrap;
@@ -117,12 +128,14 @@
   justify-content: space-between;
   gap: 8px;
 }
+
 .ff-toolbar-actions {
   display: flex;
   align-items: center;
   gap: 4px;
   margin-left: auto;
 }
+
 .ff-hint {
   display: inline-flex;
   gap: 6px;
@@ -130,6 +143,7 @@
   color: var(--ff-muted);
   font-size: 12px;
 }
+
 .ff-chip {
   justify-self: end;
   min-width: 44px;
@@ -151,12 +165,14 @@
   background: none;
   cursor: pointer;
 }
+
 .ff-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
   background: linear-gradient(var(--ff-primary), var(--ff-primary)) 0 / var(--p, 0%) 100% no-repeat
     var(--ff-border);
 }
+
 .ff-range::-webkit-slider-thumb {
   appearance: none;
   width: 16px;
@@ -167,16 +183,19 @@
   background: #fff;
   box-shadow: var(--ff-shadow);
 }
+
 .ff-range::-moz-range-track {
   height: 4px;
   border-radius: 2px;
   background: var(--ff-border);
 }
+
 .ff-range::-moz-range-progress {
   height: 4px;
   border-radius: 2px;
   background: var(--ff-primary);
 }
+
 .ff-range::-moz-range-thumb {
   width: 12px;
   height: 12px;
@@ -197,10 +216,12 @@
   color: var(--ff-text-2);
   cursor: pointer;
 }
+
 .ff-iconbtn:hover:not(:disabled) {
   background: var(--ff-soft);
   color: var(--ff-text);
 }
+
 .ff-ghost {
   display: inline-flex;
   align-items: center;
@@ -217,15 +238,18 @@
   white-space: nowrap;
   cursor: pointer;
 }
+
 .ff-ghost:hover:not(:disabled) {
   background: var(--ff-primary-soft);
 }
+
 .ff-iconbtn:disabled,
 .ff-ghost:disabled,
 .ff-range:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
 .ff-iconbtn:focus-visible,
 .ff-ghost:focus-visible,
 .ff-range:focus-visible {
@@ -239,9 +263,11 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
+
   .ff-preview-card {
     position: static;
   }
+
   .ff-slider-row {
     grid-template-columns: 32px 1fr 32px 48px;
   }
@@ -261,24 +287,29 @@
   justify-content: space-between;
   gap: 8px;
 }
+
 .ff-chats {
   padding: 12px 0;
   border-top: 1px solid var(--ff-border);
   border-bottom: 1px solid var(--ff-border);
 }
+
 .ff-chats img {
   margin-left: 8px;
   border-radius: 50%;
   vertical-align: middle;
 }
+
 .ff-actions {
   display: grid;
   gap: 10px;
 }
+
 .ff-export .ff-btn {
   width: auto;
   flex: 1;
 }
+
 .ff-btn {
   display: inline-flex;
   align-items: center;
@@ -292,26 +323,32 @@
   font-weight: 600;
   cursor: pointer;
 }
+
 .ff-btn--primary {
   border: 0;
   background: var(--ff-primary);
   color: var(--ff-primary-text);
 }
+
 .ff-btn--primary:hover:not(:disabled) {
   background: var(--ff-primary-hover);
 }
+
 .ff-btn--secondary {
   border: 1px solid var(--ff-border-strong);
   background: var(--ff-surface);
   color: var(--ff-text);
 }
+
 .ff-btn--secondary:hover:not(:disabled) {
   background: var(--ff-soft);
 }
+
 .ff-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
 .ff-status {
   display: inline-flex;
   gap: 6px;
@@ -324,6 +361,7 @@
   font-size: 12px;
   font-weight: 600;
 }
+
 .ff-empty {
   display: flex;
   flex-direction: column;
@@ -338,6 +376,7 @@
   color: var(--ff-text-2);
   text-align: center;
 }
+
 .ff-empty p {
   margin: 0;
 }

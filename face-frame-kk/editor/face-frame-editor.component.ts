@@ -16,10 +16,12 @@ import {
   viewChild,
 } from '@angular/core';
 import {ReactiveFormsModule} from '@angular/forms';
+import {ButtonRadioDirective, ButtonRadioGroupDirective} from 'ngx-bootstrap/buttons';
 import {TabDirective, TabsetComponent} from 'ngx-bootstrap/tabs';
 
 import {BadgeMover} from './badge-mover';
 import {EditorContext} from './editor-context';
+import {FfRadioGroupDirective} from './ff-radio-group.directive';
 import {FfTabsetDirective} from './ff-tabset.directive';
 import {FrameForm} from './frame-form';
 import {PhotoLoader} from './photo-loader';
@@ -105,6 +107,9 @@ let nextId = 0;
     TabsetComponent,
     TabDirective,
     FfTabsetDirective,
+    ButtonRadioGroupDirective,
+    ButtonRadioDirective,
+    FfRadioGroupDirective,
     ColorPickerComponent,
     FfIconComponent,
     FfStyleDirective,
@@ -755,13 +760,6 @@ export class FaceFrameEditorComponent {
 
   protected selectStencil(id: string): void {
     this.update({stencilId: id});
-  }
-
-  /** the ring style is chosen with tabs (one panel per style); [active] turning a tab on is not a choice */
-  protected onRingStyleSelected(style: CustomFrameState['ringStyle']): void {
-    if (style !== this.custom().ringStyle) {
-      this.patch({ringStyle: style});
-    }
   }
 
   /** the tabset also reports a tab that [active] turned on: only a change of tab is a selection */

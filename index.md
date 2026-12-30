@@ -120,7 +120,7 @@ Set the same way as the flags (database row or app options).
 | `textMaxLength` / `badgeLineMaxLength` | built-in | Max length of ring text and badge lines |
 | `badgeMovement` | inside frame: yes, over text: allowed | Where a moved badge may go |
 | `stickerEmojis` | built-in list | Emojis offered as stickers; `[]` = image stickers only |
-| `fonts` | `FONTS` (generic fonts, `stencils/stencils.ts`) | The font list; add the app's fonts after the built-in ones, e.g. `[...FONTS, 'Calibri, sans-serif', '"Brand Slab", serif']`: a system font is used where it is installed (else the fallback), a brand font needs its `@font-face` in the app's own styles (downloaded when the text is drawn with it) |
+| `fonts` | `FONTS` (generic fonts, `stencils/stencils.ts`) | The font list; add the app's fonts after the built-in ones, e.g. `[...FONTS, 'Calibri, sans-serif', '"Brand Slab", serif']`: a system font is used where it is installed (else the fallback), a brand font needs its `@font-face` in the app's own styles (downloaded when the text is drawn with it). Import `FONTS` from `app/face-frame/stencils/stencils`, not from the index, so Konva stays out of the first download |
 
 ## For developers
 

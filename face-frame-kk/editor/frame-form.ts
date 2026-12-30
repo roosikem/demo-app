@@ -55,6 +55,7 @@ const listen = <T extends object>(
   );
 
 interface CustomFields {
+  ringStyle: CustomFrameState['ringStyle'];
   ringWidth: number;
   innerLine: boolean;
   fontFamily: string;
@@ -69,6 +70,7 @@ interface CustomFields {
 
 export class FrameForm {
   readonly custom = new FormGroup<Controls<CustomFields>>({
+    ringStyle: control<CustomFrameState['ringStyle']>('solid'),
     ringWidth: control(0),
     innerLine: control(false),
     fontFamily: control(''),
@@ -99,6 +101,7 @@ export class FrameForm {
       const badgeSize = sources.badgeSize();
       untracked(() =>
         write(this.custom.controls, {
+          ringStyle: c.ringStyle,
           ringWidth: c.ringWidth,
           innerLine: c.innerLine,
           fontFamily: c.fontFamily,
